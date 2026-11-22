@@ -16,3 +16,19 @@ This file provides summarized version of all interaction between AI and develope
 
 **Changed**:
 - Wrapping widgets as struct -> Return built widgets as `tview.Primitive` for simplicity
+
+## Implementing Error Popup
+**Prompt**: How to implement a error popup on submitting login or register?
+
+**AI Suggestion**:
+- Use `tview.NewModal()` layed on top of `tview.Pages`
+- Show error on validation failure
+- When comfirmed, remove or hide the modal and return back to the form
+- Provided example implementation of suggested concept
+
+**Accepted**:
+- Using `tview.NewModal()` for error popup
+- Handle popup on validation failure and return appropriately
+
+**Changed**:
+- Getting input fields via GetFormItemByLabel and type casting -> Set them on input change instead
