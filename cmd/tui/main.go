@@ -6,32 +6,35 @@ import (
 	"github.com/rivo/tview"
 )
 
-var (
-	Pages = tview.NewPages()
-)
-
 func main() {
 	app := tview.NewApplication()
+	pages := tview.NewPages()
 
-	Pages.AddPage(
+	pages.AddPage(
 		"page-landing",
-		NewCenterWidget(0, 0, NewLandingWidget()),
+		NewCenterWidget(0, 0, NewLandingWidget(pages)),
 		true, true,
 	)
 
-	Pages.AddPage(
+	pages.AddPage(
 		"page-login",
-		NewCenterWidget(0, 0, NewLoginWidget()),
+		NewCenterWidget(0, 0, NewLoginWidget(app, pages)),
 		true, false,
 	)
 
-	Pages.AddPage(
+	pages.AddPage(
 		"page-register",
-		NewCenterWidget(0, 0, NewRegisterWidget()),
+		NewCenterWidget(0, 0, NewRegisterWidget(app, pages)),
 		true, false,
 	)
 
-	if err := app.SetRoot(Pages, true).SetFocus(Pages).Run(); err != nil {
+	err := app.
+		SetRoot(pages, true).
+		SetFocus(pages).
+		EnableMouse(true).
+		Run()
+
+	if err != nil {
 		log.Fatal(err)
 	}
 }

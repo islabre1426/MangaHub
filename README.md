@@ -1,4 +1,8 @@
 # MangaHub
+MangaHub is a TUI (Text-based User Interface) application that helps users discover manga, keep a personal reading list, track chapters, receive new-chapter notifications, and discuss manga.
+
+This is a project submission for Net-centric Programming course at International University, VNU-HCMC, in fall 2026 semester.
+
 This file provides instruction on how to run this project.
 
 ## Prerequisites
