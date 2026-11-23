@@ -8,8 +8,16 @@ This file provides instruction on how to run this project.
 ## Prerequisites
 - Go 1.25 or later
 
-## How to run each process
+## Project setup
 Ensure everything in [Prerequisites](#prerequisites) is installed, then in a terminal, run:
+
+```bash
+cd MangaHub
+go mod tidy
+```
+
+## How to run each process
+Ensure the project is [properly set up](#project-setup)
 
 ```bash
 go run ./cmd/catalog

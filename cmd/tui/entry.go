@@ -44,7 +44,7 @@ func NewLoginWidget(app *tview.Application, pages *tview.Pages) tview.Primitive 
 }
 
 func NewRegisterWidget(app *tview.Application, pages *tview.Pages) tview.Primitive {
-	var username, password, rememberPassword string
+	var username, password, repeatPassword string
 
 	form := NewFormWidget("MangaHub Register")
 
@@ -56,15 +56,15 @@ func NewRegisterWidget(app *tview.Application, pages *tview.Pages) tview.Primiti
 			password = text
 		}).
 		AddPasswordField("Repeat Password", "", 0, '*', func(text string) {
-			rememberPassword = text
+			repeatPassword = text
 		}).
 		AddButton("Register", func() {
-			if username == "" || password == "" || rememberPassword == "" {
+			if username == "" || password == "" || repeatPassword == "" {
 				ShowErrorWidget(app, pages, "All fields must not be empty", form)
 				return
 			}
 
-			if password != rememberPassword {
+			if password != repeatPassword {
 				ShowErrorWidget(app, pages, "Password did not match", form)
 				return
 			}
