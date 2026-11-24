@@ -16,6 +16,13 @@ cd MangaHub
 go mod tidy
 ```
 
+Copy `.env.example` to `.env`, and put JWT Secret Key in `JWT_SECRET_KEY` field. For example:
+```bash
+JWT_SECRET_KEY="your-secret-key"
+```
+
+Replace `your-secret-key` with your key, either generated from a JWT Secret Key Generator website or using `openssl rand -hex 32`.
+
 ## How to run each process
 Ensure the project is [properly set up](#project-setup)
 

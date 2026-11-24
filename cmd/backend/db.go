@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"fmt"
 	"mangahub/cmd/lib"
 	"time"
@@ -17,7 +18,7 @@ type User struct {
 	CreatedAt    time.Time
 }
 
-func (b *BackendDB) InitBackend() error {
+func (b *BackendDB) InitBackendDB() error {
 	if err := b.InitDB("backend", "./cmd/backend/schema.sql"); err != nil {
 		return err
 	}
@@ -25,7 +26,7 @@ func (b *BackendDB) InitBackend() error {
 	return nil
 }
 
-func (b *BackendDB) RegisterUser(username string, rawPassword string) error {
+func (b *BackendDB) AddUser(username string, rawPassword string) error {
 	hashedPassword, err := lib.HashPassword(rawPassword)
 	if err != nil {
 		return fmt.Errorf("Failed to hash password for %s: %v", username, err)
@@ -40,25 +41,16 @@ func (b *BackendDB) RegisterUser(username string, rawPassword string) error {
 	return nil
 }
 
-func (b *BackendDB) VerifyUser(username string, password string) error {
-	user, err := b.getUser(username)
-	if err != nil {
-		return err
-	}
-
-	if !lib.VerifyPassword(password, user.PasswordHash) {
-		return fmt.Errorf("Invalid password for %s", username)
-	}
-
-	return nil
-}
-
-func (b *BackendDB) getUser(username string) (*User, error) {
+func (b *BackendDB) GetUser(username string) (*User, error) {
 	var user User
 
 	row := b.Conn.QueryRow("SELECT * FROM users WHERE username = ?", username)
 
 	err := row.Scan(&user.ID, &user.Username, &user.PasswordHash, &user.CreatedAt)
+
+	if err == sql.ErrNoRows {
+		return nil, fmt.Errorf("User %s does not exist in the database", username)
+	}
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to get user %s from database: %v", username, err)
