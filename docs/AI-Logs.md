@@ -32,3 +32,18 @@ This file provides summarized version of all interaction between AI and develope
 
 **Changed**:
 - Getting input fields via GetFormItemByLabel and type casting -> Set them on input change instead
+
+## Checking `current_chapter` <= `total_chapters` using trigger in SQLite
+**Prompt**: Provides hint on checking `user_library.current_chapter` <= `manga.total_chapters` using trigger in SQLite.
+
+**AI Suggestions**:
+- Use `NEW.current_chapter` and `NEW.manga_id` to look up matching row in `manga`
+- Do the lookup inside BEGIN..END block, since WHEN does not support subquery
+- Abort on invalid update
+- Quick note on schema syntax, such as auto-incrementing primary key and foreign key syntax
+
+**Accepted**:
+- Using `NEW.current_chapter` and `NEW.manga_id` to lookup matching row
+- Do the lookup inside BEGIN..END block
+- Abort on invalid update
+- Fix auto-increment and foreign key syntax
