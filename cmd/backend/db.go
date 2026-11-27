@@ -3,12 +3,15 @@ package main
 import (
 	"database/sql"
 	"fmt"
-	"mangahub/cmd/lib"
+	"os"
 	"time"
+
+	_ "github.com/mattn/go-sqlite3"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type BackendDB struct {
-	*lib.DB
+	Conn *sql.DB
 }
 
 type User struct {
@@ -19,20 +22,29 @@ type User struct {
 }
 
 func (b *BackendDB) InitBackendDB() error {
-	if err := b.InitDB("backend", "./cmd/backend/schema.sql"); err != nil {
+	if err := b.connect(); err != nil {
 		return err
+	}
+
+	schema, err := os.ReadFile("./cmd/backend/schema.sql")
+	if err != nil {
+		return fmt.Errorf("Failed to read schema for backend database: %v", err)
+	}
+
+	if _, err := b.Conn.Exec(string(schema)); err != nil {
+		return fmt.Errorf("Failed to execute schema for backend database: %v", err)
 	}
 
 	return nil
 }
 
 func (b *BackendDB) AddUser(username string, rawPassword string) error {
-	hashedPassword, err := lib.HashPassword(rawPassword)
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(rawPassword), bcrypt.DefaultCost)
 	if err != nil {
 		return fmt.Errorf("Failed to hash password for %s: %v", username, err)
 	}
 
-	_, err = b.Conn.Exec("INSERT INTO users (username, password_hash) VALUES (?, ?)", username, hashedPassword)
+	_, err = b.Conn.Exec("INSERT INTO users (username, password_hash) VALUES (?, ?)", username, string(hashedPassword))
 
 	if err != nil {
 		return fmt.Errorf("Failed to register user %s: %v", username, err)
@@ -57,4 +69,19 @@ func (b *BackendDB) GetUser(username string) (*User, error) {
 	}
 
 	return &user, nil
+}
+
+func (b *BackendDB) connect() error {
+	if b.Conn != nil {
+		return fmt.Errorf("Connection already exists for backend database. Skipping.")
+	}
+
+	conn, err := sql.Open("sqlite3", "backend.db")
+	if err != nil {
+		return fmt.Errorf("Failed to open backend database: %v", err)
+	}
+
+	b.Conn = conn
+
+	return nil
 }

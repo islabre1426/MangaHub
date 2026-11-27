@@ -2,12 +2,12 @@ package main
 
 import (
 	"database/sql"
-	"mangahub/cmd/lib"
 	"net/http"
 	"os"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type loginInput struct {
@@ -41,7 +41,7 @@ func HandleLogin(ctx *gin.Context, db *BackendDB) {
 		return
 	}
 
-	if !lib.VerifyPassword(input.Password, user.PasswordHash) {
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(input.Password)); err != nil {
 		ctx.JSON(http.StatusForbidden, gin.H{"error": "Invalid password for " + input.Username})
 		return
 	}

@@ -8,10 +8,15 @@ import (
 )
 
 func main() {
-	db := &BackendDB{}
-	db.InitBackendDB()
+	var db *BackendDB
 
 	godotenv.Load()
+
+	if err := db.InitBackendDB(); err != nil {
+		log.Fatal(err)
+	}
+
+	defer db.Conn.Close()
 
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.Default()

@@ -1,19 +1,19 @@
 ATTACH DATABASE 'catalog.db' AS catalog;
 
 CREATE TABLE IF NOT EXISTS users (
-    id INT PRIMARY KEY AUTOINCREMENT,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS user_library (
-    user_id INT NOT NULL,
-    manga_id INT NOT NULL,
+    user_id INTEGER NOT NULL,
+    manga_id INTEGER NOT NULL,
     status TEXT NOT NULL,
-    current_chapter INT NOT NULL DEFAULT 0,
+    current_chapter INTEGER NOT NULL DEFAULT 0,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    version INT NOT NULL DEFAULT 1,
+    version INTEGER NOT NULL DEFAULT 1,
 
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (manga_id) REFERENCES catalog.manga(id)
