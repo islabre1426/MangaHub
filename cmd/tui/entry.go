@@ -1,24 +1,45 @@
 package main
 
-import "github.com/rivo/tview"
+import (
+	"net/http"
 
-func NewLandingWidget(pages *tview.Pages) tview.Primitive {
-	form := NewFormWidget("MangaHub Landing Page")
+	"github.com/rivo/tview"
+)
 
-	form.
-		AddButton("Login", func() {
-			pages.SwitchToPage("page-login")
-		}).
-		AddButton("Register", func() {
-			pages.SwitchToPage("page-register")
-		})
-
-	form.SetButtonsAlign(tview.AlignCenter)
-
-	return form
+type loginRequest struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
 }
 
-func NewLoginWidget(app *tview.Application, pages *tview.Pages) tview.Primitive {
+type loginResponse struct {
+	Token string `json:"token"`
+}
+
+type registerRequest struct {
+	Username       string `json:"username"`
+	Password       string `json:"password"`
+	RepeatPassword string `json:"repeatPassword"`
+}
+
+func NewLoginPage(app *tview.Application, pages *tview.Pages, api *API) tview.Primitive {
+	container := NewContainer()
+	loginForm := newLoginForm(app, pages, api)
+
+	container.AddItem(loginForm, 1, 1, 1, 1, 0, 0, true)
+
+	return container
+}
+
+func NewRegisterPage(app *tview.Application, pages *tview.Pages, api *API) tview.Primitive {
+	container := NewContainer()
+	loginForm := newRegisterForm(app, pages, api)
+
+	container.AddItem(loginForm, 1, 1, 1, 1, 0, 0, true)
+
+	return container
+}
+
+func newLoginForm(app *tview.Application, pages *tview.Pages, api *API) *tview.Form {
 	var username, password string
 
 	form := NewFormWidget("MangaHub Login")
@@ -32,18 +53,33 @@ func NewLoginWidget(app *tview.Application, pages *tview.Pages) tview.Primitive 
 		}).
 		AddButton("Login", func() {
 			if username == "" || password == "" {
-				ShowErrorWidget(app, pages, "All fields must not be empty", form)
+				ShowPopupWidget(app, pages, "All fields must not be empty", form)
+				return
+			}
+
+			loginRequest := &loginRequest{
+				Username: username,
+				Password: password,
+			}
+
+			loginResponse := &loginResponse{}
+
+			err := api.CallAPI(http.MethodPost, "/api/auth/login", loginRequest, loginResponse)
+			if err != nil {
+				ShowPopupWidget(app, pages, err.Error, form)
 				return
 			}
 		}).
-		AddButton("Go Back", func() {
-			pages.SwitchToPage("page-landing")
+		AddButton("New user?", func() {
+			pages.SwitchToPage("page-register")
 		})
+
+	form.SetButtonsAlign(tview.AlignCenter)
 
 	return form
 }
 
-func NewRegisterWidget(app *tview.Application, pages *tview.Pages) tview.Primitive {
+func newRegisterForm(app *tview.Application, pages *tview.Pages, api *API) *tview.Form {
 	var username, password, repeatPassword string
 
 	form := NewFormWidget("MangaHub Register")
@@ -60,18 +96,34 @@ func NewRegisterWidget(app *tview.Application, pages *tview.Pages) tview.Primiti
 		}).
 		AddButton("Register", func() {
 			if username == "" || password == "" || repeatPassword == "" {
-				ShowErrorWidget(app, pages, "All fields must not be empty", form)
+				ShowPopupWidget(app, pages, "All fields must not be empty", form)
 				return
 			}
 
 			if password != repeatPassword {
-				ShowErrorWidget(app, pages, "Password did not match", form)
+				ShowPopupWidget(app, pages, "Password did not match", form)
 				return
 			}
+
+			registerRequest := &registerRequest{
+				Username:       username,
+				Password:       password,
+				RepeatPassword: repeatPassword,
+			}
+
+			err := api.CallAPI(http.MethodPost, "/api/auth/login", registerRequest, nil)
+			if err != nil {
+				ShowPopupWidget(app, pages, err.Error, form)
+				return
+			}
+
+			ShowPopupWidget(app, pages, "Registration successful. Please login.", form)
 		}).
-		AddButton("Go Back", func() {
-			pages.SwitchToPage("page-landing")
+		AddButton("Existing user?", func() {
+			pages.SwitchToPage("page-login")
 		})
+
+	form.SetButtonsAlign(tview.AlignCenter)
 
 	return form
 }

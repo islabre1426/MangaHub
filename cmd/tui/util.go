@@ -13,25 +13,27 @@ func NewFormWidget(title string) *tview.Form {
 	return form
 }
 
-func NewCenterWidget(width, height int, p tview.Primitive) tview.Primitive {
-	outerFlex := tview.NewFlex()
-	innerFlex := tview.NewFlex()
+func NewContainer() *tview.Grid {
+	grid := tview.NewGrid()
+	footer := tview.NewTextView()
 
-	innerFlex.
-		SetDirection(tview.FlexColumnCSS).
-		AddItem(nil, 0, 1, false).
-		AddItem(p, height, 1, true).
-		AddItem(nil, 0, 1, false)
+	footer.
+		SetTextAlign(tview.AlignCenter).
+		SetDynamicColors(true).
+		SetText(`
+[green]Left Click[white]: Select | [green]Ctrl+C[white]: Exit the app
+		`)
 
-	outerFlex.
-		AddItem(nil, 0, 1, false).
-		AddItem(innerFlex, width, 1, true).
-		AddItem(nil, 0, 1, false)
+	grid.
+		SetRows(3, 0, 3).
+		SetColumns(0, 0, 0)
 
-	return outerFlex
+	grid.AddItem(footer, 2, 0, 1, 3, 3, 0, false)
+
+	return grid
 }
 
-func ShowErrorWidget(app *tview.Application, pages *tview.Pages, message string, focusBack tview.Primitive) {
+func ShowPopupWidget(app *tview.Application, pages *tview.Pages, message string, focusBack tview.Primitive) {
 	modalPage := "page-error-modal"
 
 	modal := tview.NewModal()

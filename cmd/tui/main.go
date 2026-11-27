@@ -9,24 +9,15 @@ import (
 func main() {
 	app := tview.NewApplication()
 	pages := tview.NewPages()
+	api := &API{
+		Host: "http://127.0.0.1:8000",
+	}
 
-	pages.AddPage(
-		"page-landing",
-		NewCenterWidget(0, 0, NewLandingWidget(pages)),
-		true, true,
-	)
+	loginPage := NewLoginPage(app, pages, api)
+	registerPage := NewRegisterPage(app, pages, api)
 
-	pages.AddPage(
-		"page-login",
-		NewCenterWidget(0, 0, NewLoginWidget(app, pages)),
-		true, false,
-	)
-
-	pages.AddPage(
-		"page-register",
-		NewCenterWidget(0, 0, NewRegisterWidget(app, pages)),
-		true, false,
-	)
+	pages.AddPage("page-login", loginPage, true, true)
+	pages.AddPage("page-register", registerPage, true, false)
 
 	err := app.
 		SetRoot(pages, true).
