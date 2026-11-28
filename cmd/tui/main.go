@@ -7,13 +7,15 @@ import (
 )
 
 func main() {
+	var state *State
+
 	app := tview.NewApplication()
 	pages := tview.NewPages()
 	api := &API{
 		Host: "http://127.0.0.1:8000",
 	}
 
-	loginPage := NewLoginPage(app, pages, api)
+	loginPage := NewLoginPage(app, pages, api, state)
 	registerPage := NewRegisterPage(app, pages, api)
 
 	pages.AddPage("page-login", loginPage, true, true)

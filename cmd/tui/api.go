@@ -16,7 +16,7 @@ type APIError struct {
 	Error string `json:"error"`
 }
 
-func (api *API) CallAPI(method string, endpoint string, request any, response any) *APIError {
+func (api *API) CallAPI(method string, endpoint string, request any, response any, jwtToken string) *APIError {
 	var apiError APIError
 	var client *http.Client
 
@@ -30,6 +30,10 @@ func (api *API) CallAPI(method string, endpoint string, request any, response an
 	if err != nil {
 		apiError.Error = fmt.Sprintf("Failed to create request for %s: %v", endpoint, err)
 		return &apiError
+	}
+
+	if jwtToken != "" {
+		req.Header.Add("Token", jwtToken)
 	}
 
 	res, err := client.Do(req)

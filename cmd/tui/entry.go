@@ -21,9 +21,9 @@ type registerRequest struct {
 	RepeatPassword string `json:"repeatPassword"`
 }
 
-func NewLoginPage(app *tview.Application, pages *tview.Pages, api *API) tview.Primitive {
+func NewLoginPage(app *tview.Application, pages *tview.Pages, api *API, state *State) tview.Primitive {
 	container := NewContainer()
-	loginForm := newLoginForm(app, pages, api)
+	loginForm := newLoginForm(app, pages, api, state)
 
 	container.AddItem(loginForm, 1, 1, 1, 1, 0, 0, true)
 
@@ -39,7 +39,7 @@ func NewRegisterPage(app *tview.Application, pages *tview.Pages, api *API) tview
 	return container
 }
 
-func newLoginForm(app *tview.Application, pages *tview.Pages, api *API) *tview.Form {
+func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *State) *tview.Form {
 	var username, password string
 
 	form := NewFormWidget("MangaHub Login")
@@ -64,11 +64,16 @@ func newLoginForm(app *tview.Application, pages *tview.Pages, api *API) *tview.F
 
 			loginResponse := &loginResponse{}
 
-			err := api.CallAPI(http.MethodPost, "/api/auth/login", loginRequest, loginResponse)
+			err := api.CallAPI(http.MethodPost, "/api/auth/login", loginRequest, loginResponse, "")
 			if err != nil {
 				ShowPopupWidget(app, pages, err.Error, form)
 				return
 			}
+
+			state.Token = loginResponse.Token
+			state.Username = loginRequest.Username
+
+			ShowPopupWidget(app, pages, "Login successfully as "+loginRequest.Username, form)
 		}).
 		AddButton("New user?", func() {
 			pages.SwitchToPage("page-register")
@@ -111,13 +116,14 @@ func newRegisterForm(app *tview.Application, pages *tview.Pages, api *API) *tvie
 				RepeatPassword: repeatPassword,
 			}
 
-			err := api.CallAPI(http.MethodPost, "/api/auth/login", registerRequest, nil)
+			err := api.CallAPI(http.MethodPost, "/api/auth/login", registerRequest, nil, "")
 			if err != nil {
 				ShowPopupWidget(app, pages, err.Error, form)
 				return
 			}
 
 			ShowPopupWidget(app, pages, "Registration successful. Please login.", form)
+			pages.SwitchToPage("page-login")
 		}).
 		AddButton("Existing user?", func() {
 			pages.SwitchToPage("page-login")
