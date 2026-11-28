@@ -1,6 +1,6 @@
 syntax = "proto3";
 package catalog;
-option go_package = "mangahub/catalog/gen";
+option go_package = "mangahub/cmd/catalog/gen";
 
 message Manga {
     int64 id = 1;

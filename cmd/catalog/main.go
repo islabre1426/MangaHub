@@ -1,5 +1,43 @@
 package main
 
-func main() {
+import (
+	"log"
+	pb "mangahub/cmd/catalog/gen"
+	"net"
+	"os"
 
+	"github.com/joho/godotenv"
+	"google.golang.org/grpc"
+)
+
+func main() {
+	var catalogServer *MangaCatalogServer
+
+	godotenv.Load()
+
+	if err := catalogServer.InitCatalogDB(); err != nil {
+		log.Fatal(err)
+	}
+
+	defer catalogServer.Conn.Close()
+
+	port, ok := os.LookupEnv("TCP_PORT")
+	if !ok || port == "" {
+		log.Fatal("TCP_PORT unspecified in .env")
+	}
+
+	addr := "127.0.0.1:" + port
+
+	listener, err := net.Listen("tcp", addr)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	server := grpc.NewServer()
+	pb.RegisterMangaCatalogServer(server, catalogServer)
+	log.Println("Manga catalog server listening on", addr)
+
+	if err := server.Serve(listener); err != nil {
+		log.Fatal(err)
+	}
 }
