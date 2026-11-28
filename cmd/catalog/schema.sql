@@ -4,6 +4,6 @@ CREATE TABLE IF NOT EXISTS manga (
     author TEXT NOT NULL,
     genres TEXT NOT NULL,
     status TEXT NOT NULL,
-    total_chapters INT NOT NULL,
+    total_chapters INTEGER NOT NULL,
     description TEXT NOT NULL
 );

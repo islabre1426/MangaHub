@@ -1,0 +1,39 @@
+syntax = "proto3";
+package catalog;
+option go_package = "mangahub/catalog/gen";
+
+message Manga {
+    int64 id = 1;
+    string title = 2;
+    string author = 3;
+    string genres = 4;
+    string status = 5;
+    int64 total_chapters = 6;
+    string description = 7;
+}
+
+message SearchMangaRequest {
+    string title_query = 1;
+}
+
+message SearchMangaResponse {
+    repeated Manga mangas = 1;
+    int64 total = 2;
+}
+
+message GetMangaRequest {
+    int64 id = 1;
+}
+
+message UpdateChaptersRequest {
+    int64 book_id = 1;
+    int64 num_of_chapters = 2;
+}
+
+message Empty {}
+
+service MangaCatalog {
+    rpc SearchManga(SearchMangaRequest) returns (SearchMangaResponse);
+    rpc GetManga(GetMangaRequest) returns (Manga);
+    rpc UpdateChapters(UpdateChaptersRequest) returns (Empty);
+}

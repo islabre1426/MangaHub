@@ -8,8 +8,8 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 CREATE TABLE IF NOT EXISTS user_library (
-    user_id INTEGER NOT NULL,
-    manga_id INTEGER NOT NULL,
+    user_id INTEGER UNIQUE NOT NULL,
+    manga_id INTEGER UNIQUE NOT NULL,
     status TEXT NOT NULL,
     current_chapter INTEGER NOT NULL DEFAULT 0,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
