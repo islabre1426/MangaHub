@@ -11,9 +11,9 @@ import (
 )
 
 func main() {
-	var catalogServer *MangaCatalogServer
-
 	godotenv.Load()
+
+	catalogServer := &MangaCatalogServer{}
 
 	if err := catalogServer.InitCatalogDB(); err != nil {
 		log.Fatal(err)
