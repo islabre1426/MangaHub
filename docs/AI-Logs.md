@@ -47,3 +47,23 @@ This file provides summarized version of all interaction between AI and develope
 - Do the lookup inside BEGIN..END block
 - Abort on invalid update
 - Fix auto-increment and foreign key syntax
+
+## SQLite Schema Syntax Error
+**Attached Files**:
+- ./cmd/backend/schema.sql
+- ./cmd/backend/db.go
+
+**Prompt**: Running `go run ./cmd/backend/` yields "near ".": syntax error". Where's the syntax error? Is the problem lies in the schema or the database code?
+
+**AI Suggestions**:
+- The syntax is in the schema file on the foreign key line that reference manga
+- SQLite does not allow schema prefix in FOREIGN KEY clause; expect single table-name instead
+- To fix it:
+    - Remove `catalog.` from the foreign key or drop cross-database foreign key
+    - Fix UNIQUE constraints on `user_library` since seperate UNIQUE constraints mean each user can only have one manga and each manga belong to only one user
+    - Verify fixes by running `go run ./cmd/backend/`
+
+**Accepted**:
+- Removing `catalog.` from the foreign key
+- Fixing UNIQUE constraints on `user_library`
+- Verifying fixes

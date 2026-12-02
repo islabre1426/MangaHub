@@ -76,7 +76,7 @@ func (b *BackendDB) connect() error {
 		return fmt.Errorf("Connection already exists for backend database. Skipping.")
 	}
 
-	conn, err := sql.Open("sqlite3", "backend.db")
+	conn, err := sql.Open("sqlite3", "backend.db?_foreign_keys=true")
 	if err != nil {
 		return fmt.Errorf("Failed to open backend database: %v", err)
 	}
