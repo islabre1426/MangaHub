@@ -3,7 +3,7 @@ MangaHub is a TUI (Text-based User Interface) application that helps users disco
 
 This is a project submission for Net-centric Programming course at International University, VNU-HCMC, in fall 2026 semester.
 
-This file provides instruction on how to run this project.
+This README provides instruction on how to run this project.
 
 ## Prerequisites
 - Go 1.25 or later
@@ -35,7 +35,7 @@ protoc -I cmd/catalog \
 ```
 
 ## How to run each process
-Ensure the project is [properly set up](#project-setup)
+Ensure the project is [properly set up](#project-setup), then run each command below in seperate terminals:
 
 ```bash
 go run ./cmd/catalog
