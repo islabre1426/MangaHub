@@ -11,6 +11,8 @@ This README provides instruction on how to run this project.
 - protoc-gen-go
 - protoc-gen-go-grpc
 
+Recommended environment: MacOS, Linux, or WSL.
+
 ## Project setup
 Ensure everything in [Prerequisites](#prerequisites) is installed, then in a terminal, run:
 

@@ -2,15 +2,23 @@ package main
 
 import (
 	"log"
+	"os"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 )
 
 func main() {
-	var db *BackendDB
-
 	godotenv.Load()
+
+	port, ok := os.LookupEnv("HTTP_PORT")
+	if !ok || port == "" {
+		log.Fatal("HTTP_PORT is missing or has empty value in .env")
+	}
+
+	addr := "127.0.0.1:" + port
+
+	db := &BackendDB{}
 
 	if err := db.InitBackendDB(); err != nil {
 		log.Fatal(err)
@@ -29,8 +37,8 @@ func main() {
 		HandleRegister(ctx, db)
 	})
 
-	log.Println("MangaHub REST API listening at http://127.0.0.1:8000")
-	if err := router.Run("127.0.0.1:8000"); err != nil {
+	log.Println("MangaHub REST API listening at", addr)
+	if err := router.Run(addr); err != nil {
 		log.Fatal(err)
 	}
 }
