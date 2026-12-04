@@ -19,8 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion8
 
 const (
-	MangaCatalog_SearchManga_FullMethodName    = "/catalog.MangaCatalog/SearchManga"
 	MangaCatalog_GetManga_FullMethodName       = "/catalog.MangaCatalog/GetManga"
+	MangaCatalog_SearchManga_FullMethodName    = "/catalog.MangaCatalog/SearchManga"
 	MangaCatalog_UpdateChapters_FullMethodName = "/catalog.MangaCatalog/UpdateChapters"
 )
 
@@ -28,8 +28,8 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MangaCatalogClient interface {
-	SearchManga(ctx context.Context, in *SearchMangaRequest, opts ...grpc.CallOption) (*SearchMangaResponse, error)
 	GetManga(ctx context.Context, in *GetMangaRequest, opts ...grpc.CallOption) (*Manga, error)
+	SearchManga(ctx context.Context, in *SearchMangaRequest, opts ...grpc.CallOption) (*MangaList, error)
 	UpdateChapters(ctx context.Context, in *UpdateChaptersRequest, opts ...grpc.CallOption) (*Empty, error)
 }
 
@@ -41,20 +41,20 @@ func NewMangaCatalogClient(cc grpc.ClientConnInterface) MangaCatalogClient {
 	return &mangaCatalogClient{cc}
 }
 
-func (c *mangaCatalogClient) SearchManga(ctx context.Context, in *SearchMangaRequest, opts ...grpc.CallOption) (*SearchMangaResponse, error) {
+func (c *mangaCatalogClient) GetManga(ctx context.Context, in *GetMangaRequest, opts ...grpc.CallOption) (*Manga, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SearchMangaResponse)
-	err := c.cc.Invoke(ctx, MangaCatalog_SearchManga_FullMethodName, in, out, cOpts...)
+	out := new(Manga)
+	err := c.cc.Invoke(ctx, MangaCatalog_GetManga_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *mangaCatalogClient) GetManga(ctx context.Context, in *GetMangaRequest, opts ...grpc.CallOption) (*Manga, error) {
+func (c *mangaCatalogClient) SearchManga(ctx context.Context, in *SearchMangaRequest, opts ...grpc.CallOption) (*MangaList, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Manga)
-	err := c.cc.Invoke(ctx, MangaCatalog_GetManga_FullMethodName, in, out, cOpts...)
+	out := new(MangaList)
+	err := c.cc.Invoke(ctx, MangaCatalog_SearchManga_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -75,8 +75,8 @@ func (c *mangaCatalogClient) UpdateChapters(ctx context.Context, in *UpdateChapt
 // All implementations must embed UnimplementedMangaCatalogServer
 // for forward compatibility
 type MangaCatalogServer interface {
-	SearchManga(context.Context, *SearchMangaRequest) (*SearchMangaResponse, error)
 	GetManga(context.Context, *GetMangaRequest) (*Manga, error)
+	SearchManga(context.Context, *SearchMangaRequest) (*MangaList, error)
 	UpdateChapters(context.Context, *UpdateChaptersRequest) (*Empty, error)
 	mustEmbedUnimplementedMangaCatalogServer()
 }
@@ -85,11 +85,11 @@ type MangaCatalogServer interface {
 type UnimplementedMangaCatalogServer struct {
 }
 
-func (UnimplementedMangaCatalogServer) SearchManga(context.Context, *SearchMangaRequest) (*SearchMangaResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method SearchManga not implemented")
-}
 func (UnimplementedMangaCatalogServer) GetManga(context.Context, *GetMangaRequest) (*Manga, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetManga not implemented")
+}
+func (UnimplementedMangaCatalogServer) SearchManga(context.Context, *SearchMangaRequest) (*MangaList, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SearchManga not implemented")
 }
 func (UnimplementedMangaCatalogServer) UpdateChapters(context.Context, *UpdateChaptersRequest) (*Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateChapters not implemented")
@@ -107,24 +107,6 @@ func RegisterMangaCatalogServer(s grpc.ServiceRegistrar, srv MangaCatalogServer)
 	s.RegisterService(&MangaCatalog_ServiceDesc, srv)
 }
 
-func _MangaCatalog_SearchManga_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SearchMangaRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(MangaCatalogServer).SearchManga(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: MangaCatalog_SearchManga_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MangaCatalogServer).SearchManga(ctx, req.(*SearchMangaRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _MangaCatalog_GetManga_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetMangaRequest)
 	if err := dec(in); err != nil {
@@ -139,6 +121,24 @@ func _MangaCatalog_GetManga_Handler(srv interface{}, ctx context.Context, dec fu
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MangaCatalogServer).GetManga(ctx, req.(*GetMangaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MangaCatalog_SearchManga_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SearchMangaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MangaCatalogServer).SearchManga(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MangaCatalog_SearchManga_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MangaCatalogServer).SearchManga(ctx, req.(*SearchMangaRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -169,12 +169,12 @@ var MangaCatalog_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*MangaCatalogServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "SearchManga",
-			Handler:    _MangaCatalog_SearchManga_Handler,
-		},
-		{
 			MethodName: "GetManga",
 			Handler:    _MangaCatalog_GetManga_Handler,
+		},
+		{
+			MethodName: "SearchManga",
+			Handler:    _MangaCatalog_SearchManga_Handler,
 		},
 		{
 			MethodName: "UpdateChapters",
