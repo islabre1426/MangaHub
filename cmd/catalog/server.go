@@ -162,6 +162,35 @@ func (m *MangaCatalogServer) SearchManga(ctx context.Context, req *pb.SearchMang
 	return &mangaList, nil
 }
 
+func (m *MangaCatalogServer) UpdateChapters(ctx context.Context, req *pb.UpdateChaptersRequest) (*pb.Empty, error) {
+	id := req.GetBookId()
+	numOfChapters := req.GetNumOfChapters()
+
+	if id < 1 {
+		return nil, status.Error(codes.InvalidArgument, "id must be a positive number")
+	}
+
+	if numOfChapters < 1 {
+		return nil, status.Error(codes.InvalidArgument, "num_of_chapters must be a positive number")
+	}
+
+	result, err := m.Conn.ExecContext(ctx, "UPDATE manga SET total_chapters = total_chapters + ? WHERE id = ?", numOfChapters, id)
+	if err != nil {
+		return nil, status.Error(codes.Internal, fmt.Sprintf("Failed to update chapters for manga id %d: %v", id, err))
+	}
+
+	affectedRows, err := result.RowsAffected()
+	if err != nil {
+		return nil, status.Error(codes.Internal, fmt.Sprintf("Failed to check affected data for manga id %d: %v", id, err))
+	}
+
+	if affectedRows < 1 {
+		return nil, status.Error(codes.NotFound, fmt.Sprintf("Manga id %d not found", id))
+	}
+
+	return &pb.Empty{}, nil
+}
+
 func (m *MangaCatalogServer) connect() error {
 	if m.Conn != nil {
 		return fmt.Errorf("Connection already exists for catalog database. Skipping.")

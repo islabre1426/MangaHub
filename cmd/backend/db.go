@@ -21,6 +21,15 @@ type User struct {
 	CreatedAt    time.Time
 }
 
+type UserLibrary struct {
+	UserID         int
+	MangaID        int
+	Status         string
+	CurrentChapter int
+	UpdatedAt      time.Time
+	Version        int
+}
+
 func (b *BackendDB) InitBackendDB() error {
 	if err := b.connect(); err != nil {
 		return err
@@ -69,6 +78,94 @@ func (b *BackendDB) GetUser(username string) (*User, error) {
 	}
 
 	return &user, nil
+}
+
+func (b *BackendDB) AddMangaToLibrary(userId int, mangaId int) error {
+	_, err := b.Conn.Exec("INSERT INTO user_library (user_id, manga_id) VALUES (?, ?)", userId, mangaId)
+	if err != nil {
+		return fmt.Errorf("Failed to add manga id %d to library for user id %d: %v", mangaId, userId, err)
+	}
+
+	return nil
+}
+
+func (b *BackendDB) GetLibraryEntry(userId int, mangaId int) (*UserLibrary, error) {
+	var library UserLibrary
+
+	row := b.Conn.QueryRow("SELECT * FROM user_library WHERE user_id = ? AND manga_id = ?", userId, mangaId)
+
+	err := row.Scan(&library.UserID, &library.MangaID, &library.Status, &library.CurrentChapter, &library.UpdatedAt, &library.Version)
+
+	if err == sql.ErrNoRows {
+		return nil, fmt.Errorf("Library entry (user_id = %d, manga_id = %d) not found", userId, mangaId)
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to get library entry (user_id = %d, manga_id = %d): %v", userId, mangaId, err)
+	}
+
+	return &library, nil
+}
+
+func (b *BackendDB) GetLibraryEntriesOfUser(userId int) ([]*UserLibrary, error) {
+	var library []*UserLibrary
+
+	rows, err := b.Conn.Query("SELECT * FROM user_library WHERE user_id = ?", userId)
+	if err != nil {
+		return nil, fmt.Errorf("Failed to get library for user id %d: %v", userId, err)
+	}
+
+	for rows.Next() {
+		var lib UserLibrary
+
+		err := rows.Scan(&lib.UserID, &lib.MangaID, &lib.Status, &lib.CurrentChapter, &lib.UpdatedAt, &lib.Version)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to get library data for user id %d: %v", userId, err)
+		}
+
+		library = append(library, &lib)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("Failed to get all library data for user id %d: %v", userId, err)
+	}
+
+	return library, nil
+}
+
+func (b *BackendDB) UpdateMangaReadingStatus(userId int, mangaId int, status string) error {
+	library, err := b.GetLibraryEntry(userId, mangaId)
+	if err != nil {
+		return err
+	}
+
+	newVersion := library.Version + 1
+	currentTime := time.Now()
+
+	_, err = b.Conn.Exec("UPDATE user_library SET status = ?, updated_at = ?, version = ? WHERE user_id = ? AND manga_id = ?", status, currentTime, newVersion, userId, mangaId)
+	if err != nil {
+		return fmt.Errorf("Failed to update status for library entry (user_id = %d, manga_id = %d): %v", userId, mangaId, err)
+	}
+
+	return nil
+}
+
+func (b *BackendDB) UpdateMangaReadingProgress(userId int, mangaId int, currentChapter int) error {
+	library, err := b.GetLibraryEntry(userId, mangaId)
+	if err != nil {
+		return err
+	}
+
+	newVersion := library.Version + 1
+	currentTime := time.Now()
+
+	_, err = b.Conn.Exec("UPDATE user_library SET current_chapter = ?, updated_at = ?, version = ? WHERE user_id = ? AND manga_id = ?", currentChapter, currentTime, newVersion, userId, mangaId)
+	if err != nil {
+		return fmt.Errorf("Failed to update current chapter for library entry (user_id = %d, manga_id = %d): %v", userId, mangaId, err)
+	}
+
+	return nil
 }
 
 func (b *BackendDB) connect() error {
