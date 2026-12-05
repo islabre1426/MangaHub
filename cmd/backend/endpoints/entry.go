@@ -1,7 +1,8 @@
-package main
+package endpoints
 
 import (
 	"database/sql"
+	"mangahub/cmd/backend/db"
 	"net/http"
 	"os"
 
@@ -21,7 +22,12 @@ type registerInput struct {
 	RepeatPassword string `json:"repeatPassword" binding:"required"`
 }
 
-func HandleLogin(ctx *gin.Context, db *BackendDB) {
+var (
+	JwtSigningMethod = jwt.SigningMethodHS256
+	JwtIssuer        = "MangaHub"
+)
+
+func HandleLogin(ctx *gin.Context, db *db.BackendDB) {
 	var input loginInput
 
 	if err := ctx.ShouldBindJSON(&input); err != nil {
@@ -52,8 +58,8 @@ func HandleLogin(ctx *gin.Context, db *BackendDB) {
 		return
 	}
 
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"iss": "MangaHub",
+	token := jwt.NewWithClaims(JwtSigningMethod, jwt.MapClaims{
+		"iss": JwtIssuer,
 		"sub": input.Username,
 	})
 
@@ -66,7 +72,7 @@ func HandleLogin(ctx *gin.Context, db *BackendDB) {
 	ctx.JSON(http.StatusOK, gin.H{"token": signed})
 }
 
-func HandleRegister(ctx *gin.Context, db *BackendDB) {
+func HandleRegister(ctx *gin.Context, db *db.BackendDB) {
 	var input registerInput
 
 	if err := ctx.ShouldBindJSON(&input); err != nil {

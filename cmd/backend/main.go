@@ -2,6 +2,8 @@ package main
 
 import (
 	"log"
+	"mangahub/cmd/backend/db"
+	"mangahub/cmd/backend/endpoints"
 	"os"
 
 	"github.com/gin-gonic/gin"
@@ -18,7 +20,7 @@ func main() {
 
 	addr := "127.0.0.1:" + port
 
-	db := &BackendDB{}
+	db := &db.BackendDB{}
 
 	if err := db.InitBackendDB(); err != nil {
 		log.Fatal(err)
@@ -30,11 +32,11 @@ func main() {
 	router := gin.Default()
 
 	router.POST("/api/auth/login", func(ctx *gin.Context) {
-		HandleLogin(ctx, db)
+		endpoints.HandleLogin(ctx, db)
 	})
 
 	router.POST("/api/auth/register", func(ctx *gin.Context) {
-		HandleRegister(ctx, db)
+		endpoints.HandleRegister(ctx, db)
 	})
 
 	log.Println("MangaHub REST API listening at", addr)
