@@ -8,17 +8,22 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+
+	pb "mangahub/cmd/catalog/gen"
 )
 
 func main() {
+	// Initial setup
 	godotenv.Load()
 
-	port, ok := os.LookupEnv("HTTP_PORT")
-	if !ok || port == "" {
+	httpPort, ok := os.LookupEnv("HTTP_PORT")
+	if !ok || httpPort == "" {
 		log.Fatal("HTTP_PORT is missing or has empty value in .env")
 	}
 
-	addr := "127.0.0.1:" + port
+	httpAddr := "127.0.0.1:" + httpPort
 
 	db := &db.BackendDB{}
 
@@ -28,6 +33,23 @@ func main() {
 
 	defer db.Conn.Close()
 
+	grpcPort, ok := os.LookupEnv("GRPC_PORT")
+	if !ok || grpcPort == "" {
+		log.Fatal("GRPC_PORT is missing or has empty value in .env")
+	}
+
+	grpcAddr := "127.0.0.1:" + grpcPort
+
+	catalogConn, err := grpc.NewClient(grpcAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	defer catalogConn.Close()
+
+	catalogClient := pb.NewMangaCatalogClient(catalogConn)
+
+	// Router setup
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.Default()
 
@@ -39,8 +61,16 @@ func main() {
 		endpoints.HandleRegister(ctx, db)
 	})
 
-	log.Println("MangaHub REST API listening at", addr)
-	if err := router.Run(addr); err != nil {
+	authenticated := router.Group("/")
+	authenticated.Use(endpoints.RequireAuth())
+	{
+		authenticated.GET("/api/manga", func(ctx *gin.Context) {
+			endpoints.HandleSearchManga(ctx, catalogClient)
+		})
+	}
+
+	log.Println("MangaHub REST API listening at", httpAddr)
+	if err := router.Run(httpAddr); err != nil {
 		log.Fatal(err)
 	}
 }

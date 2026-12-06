@@ -21,9 +21,9 @@ func main() {
 
 	defer catalogServer.Conn.Close()
 
-	port, ok := os.LookupEnv("TCP_PORT")
+	port, ok := os.LookupEnv("GRPC_PORT")
 	if !ok || port == "" {
-		log.Fatal("TCP_PORT unspecified in .env")
+		log.Fatal("GRPC_PORT is missing or has empty value in .env")
 	}
 
 	addr := "127.0.0.1:" + port

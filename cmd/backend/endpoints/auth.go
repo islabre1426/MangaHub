@@ -1,7 +1,6 @@
 package endpoints
 
 import (
-	"fmt"
 	"net/http"
 	"os"
 
@@ -14,27 +13,32 @@ func RequireAuth() gin.HandlerFunc {
 		tokenFromHeader := ctx.GetHeader("Token")
 
 		if tokenFromHeader == "" {
-			ctx.JSON(http.StatusForbidden, gin.H{"error": "Missing required authentication token"})
+			ctx.JSON(http.StatusUnauthorized, gin.H{"error": "Missing required authentication token"})
 			return
 		}
 
 		claims := jwt.MapClaims{}
 
-		_, err := jwt.ParseWithClaims(tokenFromHeader, claims, func(t *jwt.Token) (any, error) {
-			if t.Method != JwtSigningMethod {
-				return nil, fmt.Errorf("Wrong signing method used by the system")
-			}
-
+		token, err := jwt.ParseWithClaims(tokenFromHeader, claims, func(t *jwt.Token) (any, error) {
 			secretKey, ok := os.LookupEnv("JWT_SECRET_KEY")
 			if !ok || secretKey == "" {
-				return nil, fmt.Errorf("Cannot load JWT secret key from .env")
+				return []byte{}, nil
 			}
 
-			return secretKey, nil
-		})
+			return []byte(secretKey), nil
+
+		}, jwt.WithValidMethods([]string{JwtSigningMethod.Alg()}), jwt.WithIssuer(JwtIssuer))
 
 		if err != nil {
-			ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+			ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+			return
 		}
+
+		if !token.Valid {
+			ctx.JSON(http.StatusForbidden, gin.H{"error": "Invalid requested token"})
+			return
+		}
+
+		ctx.Next()
 	}
 }
