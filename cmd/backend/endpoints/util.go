@@ -1,0 +1,21 @@
+package endpoints
+
+import (
+	"fmt"
+
+	"github.com/gin-gonic/gin"
+)
+
+func GetIdFromGinContext(ctx *gin.Context) (*int64, error) {
+	rawId, ok := ctx.Get("id")
+	if !ok {
+		return nil, fmt.Errorf("Missing required user ID")
+	}
+
+	id, ok := rawId.(int64)
+	if !ok {
+		return nil, fmt.Errorf("ID is not a number")
+	}
+
+	return &id, nil
+}

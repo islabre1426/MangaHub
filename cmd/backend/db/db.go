@@ -80,7 +80,7 @@ func (b *BackendDB) GetUser(username string) (*User, error) {
 	return &user, nil
 }
 
-func (b *BackendDB) AddMangaToLibrary(userId int, mangaId int) error {
+func (b *BackendDB) AddMangaToLibrary(userId int64, mangaId int) error {
 	_, err := b.Conn.Exec("INSERT INTO user_library (user_id, manga_id) VALUES (?, ?)", userId, mangaId)
 	if err != nil {
 		return fmt.Errorf("Failed to add manga id %d to library for user id %d: %v", mangaId, userId, err)
@@ -89,7 +89,7 @@ func (b *BackendDB) AddMangaToLibrary(userId int, mangaId int) error {
 	return nil
 }
 
-func (b *BackendDB) GetLibraryEntry(userId int, mangaId int) (*UserLibrary, error) {
+func (b *BackendDB) GetLibraryEntry(userId int64, mangaId int) (*UserLibrary, error) {
 	var library UserLibrary
 
 	row := b.Conn.QueryRow("SELECT * FROM user_library WHERE user_id = ? AND manga_id = ?", userId, mangaId)
@@ -107,7 +107,7 @@ func (b *BackendDB) GetLibraryEntry(userId int, mangaId int) (*UserLibrary, erro
 	return &library, nil
 }
 
-func (b *BackendDB) GetLibraryEntriesOfUser(userId int) ([]*UserLibrary, error) {
+func (b *BackendDB) GetLibraryEntriesOfUser(userId int64) ([]*UserLibrary, error) {
 	var library []*UserLibrary
 
 	rows, err := b.Conn.Query("SELECT * FROM user_library WHERE user_id = ?", userId)
@@ -134,7 +134,7 @@ func (b *BackendDB) GetLibraryEntriesOfUser(userId int) ([]*UserLibrary, error) 
 	return library, nil
 }
 
-func (b *BackendDB) UpdateMangaReadingStatus(userId int, mangaId int, status string) error {
+func (b *BackendDB) UpdateMangaReadingStatus(userId int64, mangaId int, status string) error {
 	library, err := b.GetLibraryEntry(userId, mangaId)
 	if err != nil {
 		return err
@@ -151,7 +151,7 @@ func (b *BackendDB) UpdateMangaReadingStatus(userId int, mangaId int, status str
 	return nil
 }
 
-func (b *BackendDB) UpdateMangaReadingProgress(userId int, mangaId int, currentChapter int) error {
+func (b *BackendDB) UpdateMangaReadingProgress(userId int64, mangaId int, currentChapter int) error {
 	library, err := b.GetLibraryEntry(userId, mangaId)
 	if err != nil {
 		return err

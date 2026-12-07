@@ -53,6 +53,7 @@ func main() {
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.Default()
 
+	// Unauthenticated endpoints
 	router.POST("/api/auth/login", func(ctx *gin.Context) {
 		endpoints.HandleLogin(ctx, db)
 	})
@@ -61,11 +62,32 @@ func main() {
 		endpoints.HandleRegister(ctx, db)
 	})
 
+	router.GET("/api/manga", func(ctx *gin.Context) {
+		endpoints.HandleSearchManga(ctx, catalogClient)
+	})
+
+	router.GET("/api/manga/:id", func(ctx *gin.Context) {
+		endpoints.HandleGetManga(ctx, catalogClient)
+	})
+
+	// Authenticated endpoints
 	authenticated := router.Group("/")
 	authenticated.Use(endpoints.RequireAuth())
 	{
-		authenticated.GET("/api/manga", func(ctx *gin.Context) {
-			endpoints.HandleSearchManga(ctx, catalogClient)
+		authenticated.GET("/api/library", func(ctx *gin.Context) {
+			endpoints.HandleGetLibrary(ctx, db)
+		})
+
+		authenticated.POST("/api/library", func(ctx *gin.Context) {
+			endpoints.HandleAddMangaToLibrary(ctx, db)
+		})
+
+		authenticated.PUT("/api/library/:mangaId/status", func(ctx *gin.Context) {
+			endpoints.HandleSaveReadingStatus(ctx, db)
+		})
+
+		authenticated.PUT("/api/library/:mangaId/progress", func(ctx *gin.Context) {
+			endpoints.HandleSaveReadingProgress(ctx, db)
 		})
 	}
 

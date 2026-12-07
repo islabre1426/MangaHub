@@ -10,6 +10,22 @@ import (
 	pb "mangahub/cmd/catalog/gen"
 )
 
+func HandleGetManga(ctx *gin.Context, client pb.MangaCatalogClient) {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Invalid ID"})
+		return
+	}
+
+	manga, err := catalog.CallGetManga(client, id)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, manga)
+}
+
 func HandleSearchManga(ctx *gin.Context, client pb.MangaCatalogClient) {
 	query := ctx.Query("q")
 	pageReq := ctx.Query("page")

@@ -39,6 +39,14 @@ func RequireAuth() gin.HandlerFunc {
 			return
 		}
 
+		id, ok := claims["id"]
+		if !ok {
+			ctx.JSON(http.StatusForbidden, gin.H{"error": "Missing request user ID"})
+			return
+		}
+
+		ctx.Set("id", id)
+
 		ctx.Next()
 	}
 }
