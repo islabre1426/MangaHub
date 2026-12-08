@@ -164,17 +164,12 @@ func (m *MangaCatalogServer) SearchManga(ctx context.Context, req *pb.SearchMang
 
 func (m *MangaCatalogServer) UpdateChapters(ctx context.Context, req *pb.UpdateChaptersRequest) (*pb.Empty, error) {
 	id := req.GetMangaId()
-	numOfChapters := req.GetNumOfChapters()
 
 	if id < 1 {
 		return nil, status.Error(codes.InvalidArgument, "id must be a positive number")
 	}
 
-	if numOfChapters < 1 {
-		return nil, status.Error(codes.InvalidArgument, "num_of_chapters must be a positive number")
-	}
-
-	result, err := m.Conn.ExecContext(ctx, "UPDATE manga SET total_chapters = total_chapters + ? WHERE id = ?", numOfChapters, id)
+	result, err := m.Conn.ExecContext(ctx, "UPDATE manga SET total_chapters = total_chapters + 1 WHERE id = ?", id)
 	if err != nil {
 		return nil, status.Error(codes.Internal, fmt.Sprintf("Failed to update chapters for manga id %d: %v", id, err))
 	}
@@ -188,6 +183,10 @@ func (m *MangaCatalogServer) UpdateChapters(ctx context.Context, req *pb.UpdateC
 		return nil, status.Error(codes.NotFound, fmt.Sprintf("Manga id %d not found", id))
 	}
 
+	return &pb.Empty{}, nil
+}
+
+func (m *MangaCatalogServer) Ping(_ context.Context, _ *pb.Empty) (*pb.Empty, error) {
 	return &pb.Empty{}, nil
 }
 

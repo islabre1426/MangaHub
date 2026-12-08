@@ -4,16 +4,18 @@ import (
 	"mangahub/cmd/backend/catalog"
 	pb "mangahub/cmd/catalog/gen"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
 
-type mangaReleaseRequest struct {
-	MangaID       int64 `json:"manga_id"`
-	NumOfChapters int64 `json:"num_of_chapters"`
-}
-
 func HandleMangaRelease(ctx *gin.Context, client pb.MangaCatalogClient) {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Invalid ID"})
+		return
+	}
+
 	role, err := GetRoleFromGinContext(ctx)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -21,18 +23,11 @@ func HandleMangaRelease(ctx *gin.Context, client pb.MangaCatalogClient) {
 	}
 
 	if *role != "admin" {
-		ctx.JSON(http.StatusForbidden, gin.H{"error": "User is not admin"})
+		ctx.JSON(http.StatusForbidden, gin.H{"error": "Only admin can release new chapter"})
 		return
 	}
 
-	var input mangaReleaseRequest
-
-	if err := ctx.ShouldBindJSON(&input); err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Please specify all required fields"})
-		return
-	}
-
-	_, err = catalog.CallUpdateChapters(client, input.MangaID, input.NumOfChapters)
+	_, err = catalog.CallUpdateChapters(client, id)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

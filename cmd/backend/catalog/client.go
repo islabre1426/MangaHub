@@ -42,16 +42,26 @@ func CallSearchManga(client pb.MangaCatalogClient, query string, page int64, pag
 	return resp, nil
 }
 
-func CallUpdateChapters(client pb.MangaCatalogClient, mangaId int64, numOfChapters int64) (*pb.Empty, error) {
+func CallUpdateChapters(client pb.MangaCatalogClient, mangaId int64) (*pb.Empty, error) {
 	ctx, cancel := context.WithTimeout(parentCtx, timeout)
 
 	defer cancel()
 
-	resp, err := client.UpdateChapters(ctx, &pb.UpdateChaptersRequest{
-		MangaId:       mangaId,
-		NumOfChapters: numOfChapters,
-	})
+	resp, err := client.UpdateChapters(ctx, &pb.UpdateChaptersRequest{MangaId: mangaId})
 
+	if err != nil {
+		return nil, err
+	}
+
+	return resp, nil
+}
+
+func CallPing(client pb.MangaCatalogClient) (*pb.Empty, error) {
+	ctx, cancel := context.WithTimeout(parentCtx, timeout)
+
+	defer cancel()
+
+	resp, err := client.Ping(ctx, &pb.Empty{})
 	if err != nil {
 		return nil, err
 	}

@@ -22,6 +22,7 @@ const (
 	MangaCatalog_GetManga_FullMethodName       = "/catalog.MangaCatalog/GetManga"
 	MangaCatalog_SearchManga_FullMethodName    = "/catalog.MangaCatalog/SearchManga"
 	MangaCatalog_UpdateChapters_FullMethodName = "/catalog.MangaCatalog/UpdateChapters"
+	MangaCatalog_Ping_FullMethodName           = "/catalog.MangaCatalog/Ping"
 )
 
 // MangaCatalogClient is the client API for MangaCatalog service.
@@ -31,6 +32,7 @@ type MangaCatalogClient interface {
 	GetManga(ctx context.Context, in *GetMangaRequest, opts ...grpc.CallOption) (*Manga, error)
 	SearchManga(ctx context.Context, in *SearchMangaRequest, opts ...grpc.CallOption) (*MangaList, error)
 	UpdateChapters(ctx context.Context, in *UpdateChaptersRequest, opts ...grpc.CallOption) (*Empty, error)
+	Ping(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Empty, error)
 }
 
 type mangaCatalogClient struct {
@@ -71,6 +73,16 @@ func (c *mangaCatalogClient) UpdateChapters(ctx context.Context, in *UpdateChapt
 	return out, nil
 }
 
+func (c *mangaCatalogClient) Ping(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Empty)
+	err := c.cc.Invoke(ctx, MangaCatalog_Ping_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MangaCatalogServer is the server API for MangaCatalog service.
 // All implementations must embed UnimplementedMangaCatalogServer
 // for forward compatibility
@@ -78,6 +90,7 @@ type MangaCatalogServer interface {
 	GetManga(context.Context, *GetMangaRequest) (*Manga, error)
 	SearchManga(context.Context, *SearchMangaRequest) (*MangaList, error)
 	UpdateChapters(context.Context, *UpdateChaptersRequest) (*Empty, error)
+	Ping(context.Context, *Empty) (*Empty, error)
 	mustEmbedUnimplementedMangaCatalogServer()
 }
 
@@ -93,6 +106,9 @@ func (UnimplementedMangaCatalogServer) SearchManga(context.Context, *SearchManga
 }
 func (UnimplementedMangaCatalogServer) UpdateChapters(context.Context, *UpdateChaptersRequest) (*Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateChapters not implemented")
+}
+func (UnimplementedMangaCatalogServer) Ping(context.Context, *Empty) (*Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Ping not implemented")
 }
 func (UnimplementedMangaCatalogServer) mustEmbedUnimplementedMangaCatalogServer() {}
 
@@ -161,6 +177,24 @@ func _MangaCatalog_UpdateChapters_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MangaCatalog_Ping_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MangaCatalogServer).Ping(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MangaCatalog_Ping_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MangaCatalogServer).Ping(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MangaCatalog_ServiceDesc is the grpc.ServiceDesc for MangaCatalog service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -179,6 +213,10 @@ var MangaCatalog_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateChapters",
 			Handler:    _MangaCatalog_UpdateChapters_Handler,
+		},
+		{
+			MethodName: "Ping",
+			Handler:    _MangaCatalog_Ping_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

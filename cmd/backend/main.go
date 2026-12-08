@@ -70,6 +70,10 @@ func main() {
 		endpoints.HandleGetManga(ctx, catalogClient)
 	})
 
+	router.GET("/api/health", func(ctx *gin.Context) {
+		endpoints.HandleHealthCheck(ctx, catalogClient)
+	})
+
 	// Authenticated endpoints
 	authenticated := router.Group("/")
 	authenticated.Use(endpoints.RequireAuth())
@@ -88,6 +92,10 @@ func main() {
 
 		authenticated.PUT("/api/library/:mangaId/progress", func(ctx *gin.Context) {
 			endpoints.HandleSaveReadingProgress(ctx, db)
+		})
+
+		authenticated.POST("/api/admin/manga/:id/release", func(ctx *gin.Context) {
+			endpoints.HandleMangaRelease(ctx, catalogClient)
 		})
 	}
 
