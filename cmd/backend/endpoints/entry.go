@@ -59,9 +59,10 @@ func HandleLogin(ctx *gin.Context, db *db.BackendDB) {
 	}
 
 	token := jwt.NewWithClaims(JwtSigningMethod, jwt.MapClaims{
-		"iss": JwtIssuer,
-		"sub": input.Username,
-		"id":  user.ID,
+		"iss":  JwtIssuer,
+		"sub":  input.Username,
+		"id":   user.ID,
+		"role": user.Role,
 	})
 
 	signed, err := token.SignedString(secretKey)
