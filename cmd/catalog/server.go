@@ -163,7 +163,7 @@ func (m *MangaCatalogServer) SearchManga(ctx context.Context, req *pb.SearchMang
 }
 
 func (m *MangaCatalogServer) UpdateChapters(ctx context.Context, req *pb.UpdateChaptersRequest) (*pb.Empty, error) {
-	id := req.GetBookId()
+	id := req.GetMangaId()
 	numOfChapters := req.GetNumOfChapters()
 
 	if id < 1 {

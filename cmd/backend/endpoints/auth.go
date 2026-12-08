@@ -45,7 +45,14 @@ func RequireAuth() gin.HandlerFunc {
 			return
 		}
 
+		role, ok := claims["role"]
+		if !ok {
+			ctx.JSON(http.StatusForbidden, gin.H{"error": "Missing required role"})
+			return
+		}
+
 		ctx.Set("id", id)
+		ctx.Set("role", role)
 
 		ctx.Next()
 	}

@@ -19,3 +19,17 @@ func GetIdFromGinContext(ctx *gin.Context) (*int64, error) {
 
 	return &id, nil
 }
+
+func GetRoleFromGinContext(ctx *gin.Context) (*string, error) {
+	rawRole, ok := ctx.Get("role")
+	if !ok {
+		return nil, fmt.Errorf("Missing required role")
+	}
+
+	role, ok := rawRole.(string)
+	if !ok {
+		return nil, fmt.Errorf("Role is not a string")
+	}
+
+	return &role, nil
+}
