@@ -135,10 +135,10 @@ func (b *BackendDB) GetLibraryEntriesOfUser(userId int64) ([]*UserLibrary, error
 	return library, nil
 }
 
-func (b *BackendDB) UpdateMangaReadingStatus(userId int64, mangaId int, status string) error {
+func (b *BackendDB) UpdateMangaReadingStatus(userId int64, mangaId int, status string) (*int, error) {
 	library, err := b.GetLibraryEntry(userId, mangaId)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	newVersion := library.Version + 1
@@ -146,16 +146,16 @@ func (b *BackendDB) UpdateMangaReadingStatus(userId int64, mangaId int, status s
 
 	_, err = b.Conn.Exec("UPDATE user_library SET status = ?, updated_at = ?, version = ? WHERE user_id = ? AND manga_id = ?", status, currentTime, newVersion, userId, mangaId)
 	if err != nil {
-		return fmt.Errorf("Failed to update status for library entry (user_id = %d, manga_id = %d): %v", userId, mangaId, err)
+		return nil, fmt.Errorf("Failed to update status for library entry (user_id = %d, manga_id = %d): %v", userId, mangaId, err)
 	}
 
-	return nil
+	return &newVersion, nil
 }
 
-func (b *BackendDB) UpdateMangaReadingProgress(userId int64, mangaId int, currentChapter int) error {
+func (b *BackendDB) UpdateMangaReadingProgress(userId int64, mangaId int, currentChapter int) (*int, error) {
 	library, err := b.GetLibraryEntry(userId, mangaId)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	newVersion := library.Version + 1
@@ -163,10 +163,10 @@ func (b *BackendDB) UpdateMangaReadingProgress(userId int64, mangaId int, curren
 
 	_, err = b.Conn.Exec("UPDATE user_library SET current_chapter = ?, updated_at = ?, version = ? WHERE user_id = ? AND manga_id = ?", currentChapter, currentTime, newVersion, userId, mangaId)
 	if err != nil {
-		return fmt.Errorf("Failed to update current chapter for library entry (user_id = %d, manga_id = %d): %v", userId, mangaId, err)
+		return nil, fmt.Errorf("Failed to update current chapter for library entry (user_id = %d, manga_id = %d): %v", userId, mangaId, err)
 	}
 
-	return nil
+	return &newVersion, nil
 }
 
 func (b *BackendDB) connect() error {

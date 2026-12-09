@@ -78,7 +78,9 @@ func HandleSaveReadingStatus(ctx *gin.Context, db *db.BackendDB) {
 		return
 	}
 
-	if err := db.UpdateMangaReadingStatus(*userId, mangaId, input.Status); err != nil {
+	_, err = db.UpdateMangaReadingStatus(*userId, mangaId, input.Status)
+
+	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -106,7 +108,9 @@ func HandleSaveReadingProgress(ctx *gin.Context, db *db.BackendDB) {
 		return
 	}
 
-	if err := db.UpdateMangaReadingProgress(*userId, mangaId, input.CurrentChapter); err != nil {
+	_, err = db.UpdateMangaReadingProgress(*userId, mangaId, input.CurrentChapter)
+
+	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

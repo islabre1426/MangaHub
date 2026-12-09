@@ -40,7 +40,7 @@ func (c *Client) closeSend() {
 	})
 }
 
-func (c *Client) writePump(hub *Hub) {
+func (c *Client) writePump() {
 	for payload := range c.send {
 		if err := c.conn.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
 			fmt.Printf("Write deadline error for %s: %v", c.username, err)
@@ -140,7 +140,7 @@ func HandleWS(ctx *gin.Context, hub *Hub) {
 	conn.SetReadLimit(maxMessageSize)
 
 	hub.register <- client
-	go client.writePump(hub)
+	go client.writePump()
 
 	defer func() {
 		hub.unregister <- client
