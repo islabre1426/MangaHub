@@ -49,6 +49,9 @@ func main() {
 
 	catalogClient := pb.NewMangaCatalogClient(catalogConn)
 
+	discussionHub := endpoints.NewHub()
+	go discussionHub.Run()
+
 	// Router setup
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.Default()
@@ -96,6 +99,10 @@ func main() {
 
 		authenticated.POST("/api/admin/manga/:id/release", func(ctx *gin.Context) {
 			endpoints.HandleMangaRelease(ctx, catalogClient)
+		})
+
+		authenticated.GET("/ws", func(ctx *gin.Context) {
+			endpoints.HandleWS(ctx, discussionHub)
 		})
 	}
 

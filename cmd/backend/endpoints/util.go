@@ -20,6 +20,20 @@ func GetIdFromGinContext(ctx *gin.Context) (*int64, error) {
 	return &id, nil
 }
 
+func GetUsernameFromGinContext(ctx *gin.Context) (*string, error) {
+	rawUsername, ok := ctx.Get("username")
+	if !ok {
+		return nil, fmt.Errorf("Missing required username")
+	}
+
+	username, ok := rawUsername.(string)
+	if !ok {
+		return nil, fmt.Errorf("Username is not a string")
+	}
+
+	return &username, nil
+}
+
 func GetRoleFromGinContext(ctx *gin.Context) (*string, error) {
 	rawRole, ok := ctx.Get("role")
 	if !ok {
