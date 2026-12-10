@@ -7,7 +7,9 @@ import (
 )
 
 func main() {
-	var state *State
+	state := &State{}
+
+	defer state.TCPConn.Close()
 
 	app := tview.NewApplication()
 	pages := tview.NewPages()

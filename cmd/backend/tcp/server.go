@@ -7,24 +7,13 @@ import (
 	"log"
 	"net"
 	"os"
+
+	"mangahub/cmd/common"
 )
-
-type TCPProgressMessage struct {
-	Type    string `json:"type"`
-	MangaID int64  `json:"manga_id"`
-	Chapter int    `json:"chapter,omitempty"`
-	Status  string `json:"status,omitempty"`
-	Version int    `json:"version"`
-}
-
-type TCPAuthMessage struct {
-	Username string `json:"username"`
-}
 
 func handleTcpClient(conn net.Conn, sessionHub *SessionHub) {
 	session := SessionClient{
-		username: "",
-		conn:     conn,
+		conn: conn,
 	}
 
 	defer func() {
@@ -44,7 +33,7 @@ func handleTcpClient(conn net.Conn, sessionHub *SessionHub) {
 
 		// First-time usage -> Register session to user
 		if session.username == "" {
-			var authMessage TCPAuthMessage
+			var authMessage common.TCPAuthMessage
 
 			if err := json.Unmarshal([]byte(payload), &authMessage); err != nil {
 				fmt.Println("Failed to decode JSON message from TCP:", err)
@@ -55,7 +44,7 @@ func handleTcpClient(conn net.Conn, sessionHub *SessionHub) {
 
 			sessionHub.register <- session
 		} else {
-			var message TCPProgressMessage
+			var message common.TCPProgressMessage
 
 			if err := json.Unmarshal([]byte(payload), &message); err != nil {
 				fmt.Println("Failed to decode JSON message from TCP:", err)

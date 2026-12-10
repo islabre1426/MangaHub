@@ -42,7 +42,7 @@ func (s *SessionHub) Run() {
 }
 
 func (s *SessionHub) Broadcast(username string, message string) {
-	for conn, _ := range s.clients[username] {
+	for conn := range s.clients[username] {
 		if _, err := fmt.Fprintln(conn, message); err != nil {
 			log.Printf("Failed to write TCP messages to %s: %v", username, err)
 		}

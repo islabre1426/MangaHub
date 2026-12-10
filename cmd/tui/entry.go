@@ -64,14 +64,22 @@ func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *S
 
 			loginResponse := &loginResponse{}
 
-			err := api.CallAPI(http.MethodPost, "/api/auth/login", loginRequest, loginResponse, "")
-			if err != nil {
-				ShowPopupWidget(app, pages, err.Error, form)
+			apiErr := api.CallAPI(http.MethodPost, "/api/auth/login", loginRequest, loginResponse, "")
+			if apiErr != nil {
+				ShowPopupWidget(app, pages, apiErr.Error, form)
 				return
 			}
 
 			state.Token = loginResponse.Token
 			state.Username = loginRequest.Username
+
+			tcpConn, err := StartTcpClient()
+			if err != nil {
+				ShowPopupWidget(app, pages, err.Error(), form)
+				return
+			}
+
+			state.TCPConn = tcpConn
 
 			ShowPopupWidget(app, pages, "Login successfully as "+loginRequest.Username, form)
 		}).
