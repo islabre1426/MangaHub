@@ -31,11 +31,15 @@ message UpdateChaptersRequest {
     int64 manga_id = 1;
 }
 
+message UpdateChaptersResponse {
+    int64 new_chapter = 1;
+}
+
 message Empty {}
 
 service MangaCatalog {
     rpc GetManga(GetMangaRequest) returns (Manga);
     rpc SearchManga(SearchMangaRequest) returns (MangaList);
-    rpc UpdateChapters(UpdateChaptersRequest) returns (Empty);
+    rpc UpdateChapters(UpdateChaptersRequest) returns (UpdateChaptersResponse);
     rpc Ping(Empty) returns (Empty);
 }

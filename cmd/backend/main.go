@@ -4,6 +4,7 @@ import (
 	"log"
 	"mangahub/cmd/backend/db"
 	"mangahub/cmd/backend/endpoints"
+	"mangahub/cmd/backend/udp"
 	"os"
 
 	"github.com/gin-gonic/gin"
@@ -81,6 +82,9 @@ func main() {
 	authenticated := router.Group("/")
 	authenticated.Use(endpoints.RequireAuth())
 	{
+		subscriberHub := udp.NewSubscriberHub()
+		go subscriberHub.Run()
+
 		authenticated.GET("/api/library", func(ctx *gin.Context) {
 			endpoints.HandleGetLibrary(ctx, db)
 		})
@@ -98,7 +102,7 @@ func main() {
 		})
 
 		authenticated.POST("/api/admin/manga/:id/release", func(ctx *gin.Context) {
-			endpoints.HandleMangaRelease(ctx, catalogClient)
+			endpoints.HandleMangaRelease(ctx, catalogClient, subscriberHub)
 		})
 
 		authenticated.GET("/ws", func(ctx *gin.Context) {

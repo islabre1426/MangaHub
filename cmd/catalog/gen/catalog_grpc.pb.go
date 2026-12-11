@@ -31,7 +31,7 @@ const (
 type MangaCatalogClient interface {
 	GetManga(ctx context.Context, in *GetMangaRequest, opts ...grpc.CallOption) (*Manga, error)
 	SearchManga(ctx context.Context, in *SearchMangaRequest, opts ...grpc.CallOption) (*MangaList, error)
-	UpdateChapters(ctx context.Context, in *UpdateChaptersRequest, opts ...grpc.CallOption) (*Empty, error)
+	UpdateChapters(ctx context.Context, in *UpdateChaptersRequest, opts ...grpc.CallOption) (*UpdateChaptersResponse, error)
 	Ping(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Empty, error)
 }
 
@@ -63,9 +63,9 @@ func (c *mangaCatalogClient) SearchManga(ctx context.Context, in *SearchMangaReq
 	return out, nil
 }
 
-func (c *mangaCatalogClient) UpdateChapters(ctx context.Context, in *UpdateChaptersRequest, opts ...grpc.CallOption) (*Empty, error) {
+func (c *mangaCatalogClient) UpdateChapters(ctx context.Context, in *UpdateChaptersRequest, opts ...grpc.CallOption) (*UpdateChaptersResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Empty)
+	out := new(UpdateChaptersResponse)
 	err := c.cc.Invoke(ctx, MangaCatalog_UpdateChapters_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -89,7 +89,7 @@ func (c *mangaCatalogClient) Ping(ctx context.Context, in *Empty, opts ...grpc.C
 type MangaCatalogServer interface {
 	GetManga(context.Context, *GetMangaRequest) (*Manga, error)
 	SearchManga(context.Context, *SearchMangaRequest) (*MangaList, error)
-	UpdateChapters(context.Context, *UpdateChaptersRequest) (*Empty, error)
+	UpdateChapters(context.Context, *UpdateChaptersRequest) (*UpdateChaptersResponse, error)
 	Ping(context.Context, *Empty) (*Empty, error)
 	mustEmbedUnimplementedMangaCatalogServer()
 }
@@ -104,7 +104,7 @@ func (UnimplementedMangaCatalogServer) GetManga(context.Context, *GetMangaReques
 func (UnimplementedMangaCatalogServer) SearchManga(context.Context, *SearchMangaRequest) (*MangaList, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SearchManga not implemented")
 }
-func (UnimplementedMangaCatalogServer) UpdateChapters(context.Context, *UpdateChaptersRequest) (*Empty, error) {
+func (UnimplementedMangaCatalogServer) UpdateChapters(context.Context, *UpdateChaptersRequest) (*UpdateChaptersResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateChapters not implemented")
 }
 func (UnimplementedMangaCatalogServer) Ping(context.Context, *Empty) (*Empty, error) {

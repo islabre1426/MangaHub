@@ -79,7 +79,14 @@ func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *S
 				return
 			}
 
+			udpConn, err := StartUdpClient()
+			if err != nil {
+				ShowPopupWidget(app, pages, err.Error(), form)
+				return
+			}
+
 			state.TCPConn = tcpConn
+			state.UDPConn = udpConn
 
 			ShowPopupWidget(app, pages, "Login successfully as "+loginRequest.Username, form)
 		}).

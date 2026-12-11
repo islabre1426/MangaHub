@@ -162,14 +162,21 @@ func (m *MangaCatalogServer) SearchManga(ctx context.Context, req *pb.SearchMang
 	return &mangaList, nil
 }
 
-func (m *MangaCatalogServer) UpdateChapters(ctx context.Context, req *pb.UpdateChaptersRequest) (*pb.Empty, error) {
+func (m *MangaCatalogServer) UpdateChapters(ctx context.Context, req *pb.UpdateChaptersRequest) (*pb.UpdateChaptersResponse, error) {
 	id := req.GetMangaId()
 
 	if id < 1 {
 		return nil, status.Error(codes.InvalidArgument, "id must be a positive number")
 	}
 
-	result, err := m.Conn.ExecContext(ctx, "UPDATE manga SET total_chapters = total_chapters + 1 WHERE id = ?", id)
+	manga, err := m.GetManga(ctx, &pb.GetMangaRequest{Id: id})
+	if err != nil {
+		return nil, err
+	}
+
+	newChapter := manga.TotalChapters + 1
+
+	result, err := m.Conn.ExecContext(ctx, "UPDATE manga SET total_chapters = ? WHERE id = ?", newChapter, id)
 	if err != nil {
 		return nil, status.Error(codes.Internal, fmt.Sprintf("Failed to update chapters for manga id %d: %v", id, err))
 	}
@@ -183,7 +190,7 @@ func (m *MangaCatalogServer) UpdateChapters(ctx context.Context, req *pb.UpdateC
 		return nil, status.Error(codes.NotFound, fmt.Sprintf("Manga id %d not found", id))
 	}
 
-	return &pb.Empty{}, nil
+	return &pb.UpdateChaptersResponse{NewChapter: newChapter}, nil
 }
 
 func (m *MangaCatalogServer) Ping(_ context.Context, _ *pb.Empty) (*pb.Empty, error) {

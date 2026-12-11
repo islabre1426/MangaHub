@@ -42,7 +42,7 @@ func CallSearchManga(client pb.MangaCatalogClient, query string, page int64, pag
 	return resp, nil
 }
 
-func CallUpdateChapters(client pb.MangaCatalogClient, mangaId int64) (*pb.Empty, error) {
+func CallUpdateChapters(client pb.MangaCatalogClient, mangaId int64) (*pb.UpdateChaptersResponse, error) {
 	ctx, cancel := context.WithTimeout(parentCtx, timeout)
 
 	defer cancel()
