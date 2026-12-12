@@ -21,25 +21,17 @@ type registerRequest struct {
 	RepeatPassword string `json:"repeatPassword"`
 }
 
-func NewLoginPage(app *tview.Application, pages *tview.Pages, api *API, state *State) tview.Primitive {
-	container := NewContainer()
-	loginForm := newLoginForm(app, pages, api, state)
-
-	container.AddItem(loginForm, 1, 1, 1, 1, 0, 0, true)
-
-	return container
+func NewLoginPage(app *tview.Application, pages *tview.Pages, api *API, state *State, entryButtons *tview.Flex) {
+	loginForm := newLoginForm(app, pages, api, state, entryButtons)
+	pages.AddPage("page-login", loginForm, true, false)
 }
 
-func NewRegisterPage(app *tview.Application, pages *tview.Pages, api *API) tview.Primitive {
-	container := NewContainer()
-	loginForm := newRegisterForm(app, pages, api)
-
-	container.AddItem(loginForm, 1, 1, 1, 1, 0, 0, true)
-
-	return container
+func NewRegisterPage(app *tview.Application, pages *tview.Pages, api *API) {
+	registerForm := newRegisterForm(app, pages, api)
+	pages.AddPage("page-register", registerForm, true, false)
 }
 
-func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *State) *tview.Form {
+func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *State, entryButtons *tview.Flex) *tview.Form {
 	var username, password string
 
 	form := NewFormWidget("MangaHub Login")
@@ -89,6 +81,25 @@ func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *S
 			state.UDPConn = udpConn
 
 			ShowPopupWidget(app, pages, "Login successfully as "+loginRequest.Username, form)
+
+			entryButtons.Clear()
+			entryButtons.
+				AddItem(tview.NewTextView().SetText("Logged in as "+loginRequest.Username), 0, 1, false).
+				AddItem(tview.NewButton("Logout").SetSelectedFunc(func() {
+					state.Token = ""
+					state.Username = ""
+					state.TCPConn.Close()
+					state.UDPConn.Close()
+
+					ShowPopupWidget(app, pages, "Logged out successfully!", pages)
+
+					pages.SwitchToPage("page-discover")
+
+					entryButtons.Clear()
+					entryButtons.
+						AddItem(newHubButton("Login", pages), 0, 1, false).
+						AddItem(newHubButton("Register", pages), 0, 1, false)
+				}), 0, 1, false)
 		}).
 		AddButton("New user?", func() {
 			pages.SwitchToPage("page-register")

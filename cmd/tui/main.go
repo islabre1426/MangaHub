@@ -9,23 +9,28 @@ import (
 func main() {
 	state := &State{}
 
-	defer state.TCPConn.Close()
+	defer func() {
+		if state.TCPConn != nil {
+			state.TCPConn.Close()
+		}
+
+		if state.UDPConn != nil {
+			state.UDPConn.Close()
+		}
+	}()
 
 	app := tview.NewApplication()
-	pages := tview.NewPages()
+	hub, pages, entryButtons := NewHub()
 	api := &API{
 		Host: "http://127.0.0.1:8000",
 	}
 
-	loginPage := NewLoginPage(app, pages, api, state)
-	registerPage := NewRegisterPage(app, pages, api)
-
-	pages.AddPage("page-login", loginPage, true, true)
-	pages.AddPage("page-register", registerPage, true, false)
+	NewLoginPage(app, pages, api, state, entryButtons)
+	NewRegisterPage(app, pages, api)
 
 	err := app.
-		SetRoot(pages, true).
-		SetFocus(pages).
+		SetRoot(hub, true).
+		SetFocus(hub).
 		EnableMouse(true).
 		Run()
 

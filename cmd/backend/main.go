@@ -4,6 +4,7 @@ import (
 	"log"
 	"mangahub/cmd/backend/db"
 	"mangahub/cmd/backend/endpoints"
+	"mangahub/cmd/backend/tcp"
 	"mangahub/cmd/backend/udp"
 	"os"
 
@@ -50,9 +51,6 @@ func main() {
 
 	catalogClient := pb.NewMangaCatalogClient(catalogConn)
 
-	discussionHub := endpoints.NewHub()
-	go discussionHub.Run()
-
 	// Router setup
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.Default()
@@ -82,8 +80,13 @@ func main() {
 	authenticated := router.Group("/")
 	authenticated.Use(endpoints.RequireAuth())
 	{
+		sessionHub := tcp.NewSessionHub()
 		subscriberHub := udp.NewSubscriberHub()
+		discussionHub := endpoints.NewHub()
+
+		go sessionHub.Run()
 		go subscriberHub.Run()
+		go discussionHub.Run()
 
 		authenticated.GET("/api/library", func(ctx *gin.Context) {
 			endpoints.HandleGetLibrary(ctx, db)
