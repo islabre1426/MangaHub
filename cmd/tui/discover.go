@@ -65,7 +65,7 @@ func ShowManga(mangaId int64, app *tview.Application, pages *tview.Pages, api *A
 
 	mangaInfo.
 		SetDynamicColors(true).
-		SetText(fmt.Sprintf("Title: %s\nAuthor: %s\nGenres: %s\nStatus: %s\nTotal Chapters: %d\nDescription: %s\n", manga.GetTitle(), manga.GetAuthor(), manga.GetGenres(), manga.GetStatus(), manga.GetTotalChapters(), manga.GetDescription()))
+		SetText(fmt.Sprintf("[green]Title[white]: %s\n[green]Author[white]: %s\n[green]Genres[white]: %s\n[green]Status[white]: %s\n[green]Total Chapters[white]: %d\n[green]Description[white]: %s\n", manga.GetTitle(), manga.GetAuthor(), manga.GetGenres(), manga.GetStatus(), manga.GetTotalChapters(), manga.GetDescription()))
 
 	addToLibraryButton.SetSelectedFunc(func() {
 		if err := AddMangaToLibrary(mangaId, api, state); err != nil {
@@ -102,7 +102,8 @@ func NewDiscoverPage(app *tview.Application, pages *tview.Pages, api *API, state
 
 	grid.
 		SetRows(0).
-		SetColumns(0, 0)
+		SetColumns(0, 0).
+		SetBorders(true)
 
 	searchGrid.
 		SetRows(1, 0).
