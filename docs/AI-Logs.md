@@ -67,3 +67,28 @@ This file provides summarized version of all interaction between AI and develope
 - Removing `catalog.` from the foreign key
 - Fixing UNIQUE constraints on `user_library`
 - Verifying fixes
+
+## Fixing Nil Pointer Deference Error
+**Attached Files**:
+- ./cmd/tui/discover.go
+- ./cmd/tui/main.go
+- ./cmd/tui/api.go
+
+**Prompt**: Sending search query yields Nil pointer deference error. What happened?
+
+**AI Suggestions**:
+- Nil tview.List was added to searchGrid when ShowMangaList returned an error
+- client is declared as nil pointer
+- Like root causes of API error:
+    - Over-escaped path when escaping url
+    - Nil-response target
+- Watch out for in CallAPI:
+    - Missing response unmarshalling
+    - Loop variable capture
+
+**Accepted**:
+- Checking nil tview.List in ShowMangaList
+- Explicit declaration of client
+- Fixing over-escaped url path
+- Fixing nil-response target
+- Fixing loop variable capture

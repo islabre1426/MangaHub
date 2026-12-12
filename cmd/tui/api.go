@@ -18,7 +18,7 @@ type APIError struct {
 
 func (api *API) CallAPI(method string, endpoint string, request any, response any, jwtToken string) *APIError {
 	var apiError APIError
-	var client *http.Client
+	client := &http.Client{}
 
 	payload, err := json.Marshal(request)
 	if err != nil {
@@ -49,6 +49,12 @@ func (api *API) CallAPI(method string, endpoint string, request any, response an
 		if err := json.Unmarshal(body, &apiError); err != nil {
 			apiError.Error = fmt.Sprintf("Failed to decode error message from %s: %v", endpoint, err)
 		}
+
+		return &apiError
+	}
+
+	if err := json.Unmarshal(body, response); err != nil {
+		apiError.Error = fmt.Sprintf("Failed to decode response from %s: %v", endpoint, err)
 
 		return &apiError
 	}

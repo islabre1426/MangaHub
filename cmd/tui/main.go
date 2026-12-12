@@ -22,11 +22,12 @@ func main() {
 	app := tview.NewApplication()
 	hub, pages, entryButtons := NewHub()
 	api := &API{
-		Host: "http://127.0.0.1:8000",
+		Host: "http://127.0.0.1:8080",
 	}
 
 	NewLoginPage(app, pages, api, state, entryButtons)
 	NewRegisterPage(app, pages, api)
+	NewDiscoverPage(app, pages, api, state)
 
 	err := app.
 		SetRoot(hub, true).

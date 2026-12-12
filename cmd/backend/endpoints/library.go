@@ -9,7 +9,7 @@ import (
 )
 
 type addMangaToLibraryRequest struct {
-	MangaID int `json:"manga_id"`
+	MangaID int64 `json:"manga_id"`
 }
 
 type saveReadingStatusRequest struct {

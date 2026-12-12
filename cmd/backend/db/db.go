@@ -81,7 +81,7 @@ func (b *BackendDB) GetUser(username string) (*User, error) {
 	return &user, nil
 }
 
-func (b *BackendDB) AddMangaToLibrary(userId int64, mangaId int) error {
+func (b *BackendDB) AddMangaToLibrary(userId int64, mangaId int64) error {
 	_, err := b.Conn.Exec("INSERT INTO user_library (user_id, manga_id) VALUES (?, ?)", userId, mangaId)
 	if err != nil {
 		return fmt.Errorf("Failed to add manga id %d to library for user id %d: %v", mangaId, userId, err)
