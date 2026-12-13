@@ -17,27 +17,34 @@ func NewFormWidget(title string) *tview.Form {
 	return form
 }
 
-func newHubButton(name string, pages *tview.Pages) *tview.Button {
+func newHubButton(name string, app *tview.Application, pages *tview.Pages, state *State) *tview.Button {
 	button := tview.NewButton(name)
 
 	button.SetSelectedFunc(func() {
+		if name == "Library" {
+			if state.Token == "" {
+				ShowPopupWidget(app, pages, "Error: Login is required to view library", nil)
+				return
+			}
+		}
+
 		pages.SwitchToPage("page-" + cases.Lower(language.English).String(name))
 	})
 
 	return button
 }
 
-func newEntryButton(pages *tview.Pages) *tview.Flex {
+func newEntryButton(app *tview.Application, pages *tview.Pages, state *State) *tview.Flex {
 	flex := tview.NewFlex()
 
 	flex.
-		AddItem(newHubButton("Login", pages), 0, 1, false).
-		AddItem(newHubButton("Register", pages), 0, 1, false)
+		AddItem(newHubButton("Login", app, pages, state), 0, 1, false).
+		AddItem(newHubButton("Register", app, pages, state), 0, 1, false)
 
 	return flex
 }
 
-func NewHub() (*tview.Grid, *tview.Pages, *tview.Flex) {
+func NewHub(app *tview.Application, state *State) (*tview.Grid, *tview.Pages, *tview.Flex) {
 	grid := tview.NewGrid()
 	header := tview.NewGrid()
 	navButtons := tview.NewFlex()
@@ -48,12 +55,12 @@ func NewHub() (*tview.Grid, *tview.Pages, *tview.Flex) {
 		SetRows(0, 0, 0).
 		SetColumns(0, 0)
 
-	entryButtons := newEntryButton(pages)
+	entryButtons := newEntryButton(app, pages, state)
 
 	navButtons.
-		AddItem(newHubButton("Discover", pages), 0, 1, false).
-		AddItem(newHubButton("Discussion", pages), 0, 1, false).
-		AddItem(newHubButton("Library", pages), 0, 1, false)
+		AddItem(newHubButton("Discover", app, pages, state), 0, 1, false).
+		AddItem(newHubButton("Discussion", app, pages, state), 0, 1, false).
+		AddItem(newHubButton("Library", app, pages, state), 0, 1, false)
 
 	header.
 		AddItem(tview.NewTextView().SetText("MangaHub"), 1, 0, 1, 1, 0, 0, false).

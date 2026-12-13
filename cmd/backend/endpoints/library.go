@@ -2,6 +2,7 @@ package endpoints
 
 import (
 	"mangahub/cmd/backend/db"
+	"mangahub/cmd/common"
 	"net/http"
 	"strconv"
 
@@ -10,14 +11,6 @@ import (
 
 type addMangaToLibraryRequest struct {
 	MangaID int64 `json:"manga_id"`
-}
-
-type saveReadingStatusRequest struct {
-	Status string `json:"status"`
-}
-
-type saveReadingProgressRequest struct {
-	CurrentChapter int `json:"current_chapter"`
 }
 
 func HandleGetLibrary(ctx *gin.Context, db *db.BackendDB) {
@@ -71,21 +64,21 @@ func HandleSaveReadingStatus(ctx *gin.Context, db *db.BackendDB) {
 		return
 	}
 
-	var input saveReadingStatusRequest
+	var input common.SaveReadingStatusRequest
 
 	if err := ctx.ShouldBindJSON(&input); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Please specify all required fields"})
 		return
 	}
 
-	_, err = db.UpdateMangaReadingStatus(*userId, mangaId, input.Status)
+	v, err := db.UpdateMangaReadingStatus(*userId, mangaId, input.Status)
 
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	ctx.JSON(http.StatusOK, gin.H{})
+	ctx.JSON(http.StatusOK, gin.H{"version": v})
 }
 
 func HandleSaveReadingProgress(ctx *gin.Context, db *db.BackendDB) {
@@ -101,19 +94,19 @@ func HandleSaveReadingProgress(ctx *gin.Context, db *db.BackendDB) {
 		return
 	}
 
-	var input saveReadingProgressRequest
+	var input common.SaveReadingProgressRequest
 
 	if err := ctx.ShouldBindJSON(&input); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Please specify all required fields"})
 		return
 	}
 
-	_, err = db.UpdateMangaReadingProgress(*userId, mangaId, input.CurrentChapter)
+	v, err := db.UpdateMangaReadingProgress(*userId, mangaId, input.CurrentChapter)
 
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	ctx.JSON(http.StatusOK, gin.H{})
+	ctx.JSON(http.StatusOK, gin.H{"version": v})
 }

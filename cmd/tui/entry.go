@@ -97,9 +97,11 @@ func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *S
 
 					entryButtons.Clear()
 					entryButtons.
-						AddItem(newHubButton("Login", pages), 0, 1, false).
-						AddItem(newHubButton("Register", pages), 0, 1, false)
+						AddItem(newHubButton("Login", app, pages, state), 0, 1, false).
+						AddItem(newHubButton("Register", app, pages, state), 0, 1, false)
 				}), 0, 1, false)
+
+			NewLibraryPage(app, pages, api, state)
 
 			pages.SwitchToPage("page-discover")
 		}).

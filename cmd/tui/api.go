@@ -9,7 +9,8 @@ import (
 )
 
 type API struct {
-	Host string
+	Client *http.Client
+	Host   string
 }
 
 type APIError struct {
@@ -21,7 +22,6 @@ func (api *API) CallAPI(method string, endpoint string, request any, response an
 	var payload []byte
 	var req *http.Request
 	var err error
-	client := &http.Client{}
 
 	if request != nil {
 		payload, err = json.Marshal(request)
@@ -46,7 +46,7 @@ func (api *API) CallAPI(method string, endpoint string, request any, response an
 		req.Header.Add("Token", jwtToken)
 	}
 
-	res, err := client.Do(req)
+	res, err := api.Client.Do(req)
 	if err != nil {
 		apiError.Error = fmt.Sprintf("Failed to request to %s: %v", endpoint, err)
 		return &apiError

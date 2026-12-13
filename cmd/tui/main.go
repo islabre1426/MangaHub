@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"net/http"
 
 	"github.com/joho/godotenv"
 	"github.com/rivo/tview"
@@ -32,9 +33,10 @@ func main() {
 	}()
 
 	app := tview.NewApplication()
-	hub, pages, entryButtons := NewHub()
+	hub, pages, entryButtons := NewHub(app, state)
 	api := &API{
-		Host: "127.0.0.1:8080",
+		Client: &http.Client{},
+		Host:   "127.0.0.1:8080",
 	}
 
 	NewLoginPage(app, pages, api, state, entryButtons)

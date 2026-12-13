@@ -3,6 +3,7 @@ package db
 import (
 	"database/sql"
 	"fmt"
+	"mangahub/cmd/common"
 	"os"
 	"time"
 
@@ -20,15 +21,6 @@ type User struct {
 	PasswordHash string
 	Role         string
 	CreatedAt    time.Time
-}
-
-type UserLibrary struct {
-	UserID         int
-	MangaID        int
-	Status         string
-	CurrentChapter int
-	UpdatedAt      time.Time
-	Version        int
 }
 
 func (b *BackendDB) InitBackendDB() error {
@@ -90,8 +82,8 @@ func (b *BackendDB) AddMangaToLibrary(userId int64, mangaId int64) error {
 	return nil
 }
 
-func (b *BackendDB) GetLibraryEntry(userId int64, mangaId int) (*UserLibrary, error) {
-	var library UserLibrary
+func (b *BackendDB) GetLibraryEntry(userId int64, mangaId int) (*common.UserLibrary, error) {
+	var library common.UserLibrary
 
 	row := b.Conn.QueryRow("SELECT * FROM user_library WHERE user_id = ? AND manga_id = ?", userId, mangaId)
 
@@ -108,8 +100,8 @@ func (b *BackendDB) GetLibraryEntry(userId int64, mangaId int) (*UserLibrary, er
 	return &library, nil
 }
 
-func (b *BackendDB) GetLibraryEntriesOfUser(userId int64) ([]*UserLibrary, error) {
-	var library []*UserLibrary
+func (b *BackendDB) GetLibraryEntriesOfUser(userId int64) ([]*common.UserLibrary, error) {
+	var library []*common.UserLibrary
 
 	rows, err := b.Conn.Query("SELECT * FROM user_library WHERE user_id = ?", userId)
 	if err != nil {
@@ -117,7 +109,7 @@ func (b *BackendDB) GetLibraryEntriesOfUser(userId int64) ([]*UserLibrary, error
 	}
 
 	for rows.Next() {
-		var lib UserLibrary
+		var lib common.UserLibrary
 
 		err := rows.Scan(&lib.UserID, &lib.MangaID, &lib.Status, &lib.CurrentChapter, &lib.UpdatedAt, &lib.Version)
 
