@@ -15,7 +15,7 @@ type BackendDB struct {
 }
 
 type User struct {
-	ID           int
+	ID           int64
 	Username     string
 	PasswordHash string
 	Role         string
@@ -68,7 +68,7 @@ func (b *BackendDB) GetUser(username string) (*User, error) {
 
 	row := b.Conn.QueryRow("SELECT * FROM users WHERE username = ?", username)
 
-	err := row.Scan(&user.ID, &user.Username, &user.PasswordHash, &user.CreatedAt)
+	err := row.Scan(&user.ID, &user.Username, &user.PasswordHash, &user.Role, &user.CreatedAt)
 
 	if err == sql.ErrNoRows {
 		return nil, fmt.Errorf("User %s does not exist in the database", username)

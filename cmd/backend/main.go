@@ -80,12 +80,14 @@ func main() {
 	authenticated := router.Group("/")
 	authenticated.Use(endpoints.RequireAuth())
 	{
-		sessionHub := tcp.NewSessionHub()
-		subscriberHub := udp.NewSubscriberHub()
-		discussionHub := endpoints.NewHub()
+		go tcp.StartTcpServer()
 
-		go sessionHub.Run()
+		subscriberHub := udp.NewSubscriberHub()
 		go subscriberHub.Run()
+
+		go udp.StartUdpServer(subscriberHub)
+
+		discussionHub := endpoints.NewHub()
 		go discussionHub.Run()
 
 		authenticated.GET("/api/library", func(ctx *gin.Context) {

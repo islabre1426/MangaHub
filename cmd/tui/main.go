@@ -3,10 +3,18 @@ package main
 import (
 	"log"
 
+	"github.com/joho/godotenv"
 	"github.com/rivo/tview"
 )
 
+var Rooms = []string{
+	"General",
+	"JBA",
+}
+
 func main() {
+	godotenv.Load()
+
 	state := &State{}
 
 	defer func() {
@@ -17,17 +25,26 @@ func main() {
 		if state.UDPConn != nil {
 			state.UDPConn.Close()
 		}
+
+		if state.WSConn != nil {
+			DisconnectChat(state)
+		}
 	}()
 
 	app := tview.NewApplication()
 	hub, pages, entryButtons := NewHub()
 	api := &API{
-		Host: "http://127.0.0.1:8080",
+		Host: "127.0.0.1:8080",
 	}
 
 	NewLoginPage(app, pages, api, state, entryButtons)
 	NewRegisterPage(app, pages, api)
 	NewDiscoverPage(app, pages, api, state)
+	NewDiscussionPage(app, pages, api, state)
+
+	for _, r := range Rooms {
+		NewChatPage(r, app, pages, api, state)
+	}
 
 	err := app.
 		SetRoot(hub, true).

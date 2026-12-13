@@ -18,15 +18,25 @@ type APIError struct {
 
 func (api *API) CallAPI(method string, endpoint string, request any, response any, jwtToken string) *APIError {
 	var apiError APIError
+	var payload []byte
+	var req *http.Request
+	var err error
 	client := &http.Client{}
 
-	payload, err := json.Marshal(request)
-	if err != nil {
-		apiError.Error = fmt.Sprintf("Failed to encode request for %s: %v", endpoint, err)
-		return &apiError
+	if request != nil {
+		payload, err = json.Marshal(request)
+		if err != nil {
+			apiError.Error = fmt.Sprintf("Failed to encode request for %s: %v", endpoint, err)
+			return &apiError
+		}
 	}
 
-	req, err := http.NewRequest(method, api.Host+endpoint, bytes.NewReader(payload))
+	if len(payload) > 0 {
+		req, err = http.NewRequest(method, "http://"+api.Host+endpoint, bytes.NewReader(payload))
+	} else {
+		req, err = http.NewRequest(method, "http://"+api.Host+endpoint, nil)
+	}
+
 	if err != nil {
 		apiError.Error = fmt.Sprintf("Failed to create request for %s: %v", endpoint, err)
 		return &apiError
@@ -53,10 +63,12 @@ func (api *API) CallAPI(method string, endpoint string, request any, response an
 		return &apiError
 	}
 
-	if err := json.Unmarshal(body, response); err != nil {
-		apiError.Error = fmt.Sprintf("Failed to decode response from %s: %v", endpoint, err)
+	if response != nil {
+		if err := json.Unmarshal(body, response); err != nil {
+			apiError.Error = fmt.Sprintf("Failed to decode response from %s: %v", endpoint, err)
 
-		return &apiError
+			return &apiError
+		}
 	}
 
 	return nil

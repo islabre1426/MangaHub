@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"mangahub/cmd/common"
 	"net/http"
 	"sync"
 	"time"
@@ -16,14 +17,6 @@ const (
 	writeTimeout   = 3 * time.Second
 	maxMessageSize = 4096
 )
-
-type ChatMessage struct {
-	Type      string    `json:"type"`
-	Room      string    `json:"room"`
-	Username  string    `json:"username"`
-	Text      string    `json:"text"`
-	Timestamp time.Time `json:"timestamp"`
-}
 
 type Client struct {
 	conn      *websocket.Conn
@@ -58,7 +51,7 @@ type Hub struct {
 	clients    map[*Client]bool
 	register   chan *Client
 	unregister chan *Client
-	broadcast  chan *ChatMessage
+	broadcast  chan *common.ChatMessage
 }
 
 func NewHub() *Hub {
@@ -66,7 +59,7 @@ func NewHub() *Hub {
 		clients:    make(map[*Client]bool),
 		register:   make(chan *Client),
 		unregister: make(chan *Client),
-		broadcast:  make(chan *ChatMessage),
+		broadcast:  make(chan *common.ChatMessage),
 	}
 }
 
@@ -160,7 +153,7 @@ func HandleWS(ctx *gin.Context, hub *Hub) {
 			continue
 		}
 
-		outgoing := ChatMessage{
+		outgoing := common.ChatMessage{
 			Type:      "chat",
 			Room:      client.room,
 			Username:  client.username,

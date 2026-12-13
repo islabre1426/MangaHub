@@ -1,6 +1,10 @@
 package main
 
-import "net"
+import (
+	"net"
+
+	"github.com/gorilla/websocket"
+)
 
 // In-memory state for user information
 type State struct {
@@ -8,4 +12,5 @@ type State struct {
 	Username string
 	TCPConn  net.Conn
 	UDPConn  *net.UDPConn
+	WSConn   *websocket.Conn
 }

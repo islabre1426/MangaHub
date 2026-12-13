@@ -100,6 +100,8 @@ func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *S
 						AddItem(newHubButton("Login", pages), 0, 1, false).
 						AddItem(newHubButton("Register", pages), 0, 1, false)
 				}), 0, 1, false)
+
+			pages.SwitchToPage("page-discover")
 		}).
 		AddButton("New user?", func() {
 			pages.SwitchToPage("page-register")
@@ -142,7 +144,7 @@ func newRegisterForm(app *tview.Application, pages *tview.Pages, api *API) *tvie
 				RepeatPassword: repeatPassword,
 			}
 
-			err := api.CallAPI(http.MethodPost, "/api/auth/login", registerRequest, nil, "")
+			err := api.CallAPI(http.MethodPost, "/api/auth/register", registerRequest, nil, "")
 			if err != nil {
 				ShowPopupWidget(app, pages, err.Error, form)
 				return

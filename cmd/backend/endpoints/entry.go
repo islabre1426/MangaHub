@@ -65,7 +65,7 @@ func HandleLogin(ctx *gin.Context, db *db.BackendDB) {
 		"role": user.Role,
 	})
 
-	signed, err := token.SignedString(secretKey)
+	signed, err := token.SignedString([]byte(secretKey))
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to sign JWT token with secret key: " + err.Error()})
 		return

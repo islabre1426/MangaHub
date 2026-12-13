@@ -74,7 +74,7 @@ func StartTcpServer() {
 
 	defer listener.Close()
 
-	fmt.Println("MangaHub TCP server listening on", addr)
+	log.Println("MangaHub TCP server listening on", addr)
 
 	for {
 		conn, err := listener.Accept()
