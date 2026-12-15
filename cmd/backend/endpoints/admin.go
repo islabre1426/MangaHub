@@ -8,9 +8,7 @@ import (
 	"mangahub/cmd/backend/udp"
 	pb "mangahub/cmd/catalog/gen"
 	"mangahub/cmd/common"
-	"net"
 	"net/http"
-	"os"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -25,7 +23,7 @@ func HandleMangaRelease(ctx *gin.Context, client pb.MangaCatalogClient, subscrib
 
 	role, err := GetRoleFromGinContext(ctx)
 	if err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -36,47 +34,41 @@ func HandleMangaRelease(ctx *gin.Context, client pb.MangaCatalogClient, subscrib
 
 	resp, err := catalog.CallUpdateChapters(client, id)
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		writeCatalogGRPCError(ctx, err)
 		return
 	}
 
-	message := common.UDPMessage{
-		Type:    "new_chapter",
-		MangaID: id,
-		Chapter: resp.NewChapter,
+	// Fetch manga details via gRPC so UDP notification uses MangaTitle instead of MangaID
+	mangaTitle := fmt.Sprintf("Manga #%d", id)
+	if manga, mErr := catalog.CallGetManga(client, id); mErr == nil && manga.GetTitle() != "" {
+		mangaTitle = manga.GetTitle()
 	}
 
-	broadcast(message, *subscriberHub)
+	message := common.UDPMessage{
+		Type:       "new_chapter",
+		MangaTitle: mangaTitle,
+		Chapter:    int(resp.GetNewChapter()),
+	}
 
-	ctx.JSON(http.StatusOK, gin.H{})
+	if subscriberHub != nil {
+		if err := broadcastUDP(message, subscriberHub); err != nil {
+			log.Printf("UDP broadcast warning: %v", err)
+		}
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{
+		"manga_id":    id,
+		"manga_title": mangaTitle,
+		"chapter":     message.Chapter,
+	})
 }
 
-func broadcast(message common.UDPMessage, subscriberHub udp.SubscriberHub) error {
-	udpPort, ok := os.LookupEnv("UDP_PORT")
-	if !ok || udpPort == "" {
-		log.Fatal("UDP_PORT is missing or has empty value in .env")
-	}
-
-	addr := "127.0.0.1:" + udpPort
-
-	resolvedAddr, err := net.ResolveUDPAddr("udp", addr)
-	if err != nil {
-		return fmt.Errorf("Failed to resolve UDP address for %s: %v", addr, err)
-	}
-
-	conn, err := net.DialUDP("udp", nil, resolvedAddr)
-	if err != nil {
-		return fmt.Errorf("Failed to connect to start admin UDP client: %v", err)
-	}
-
-	defer conn.Close()
-
+func broadcastUDP(message common.UDPMessage, subscriberHub *udp.SubscriberHub) error {
 	payload, err := json.Marshal(&message)
 	if err != nil {
-		return fmt.Errorf("Failed to encode message for UDP broadcasting: %v", err)
+		return fmt.Errorf("failed to encode UDP message: %v", err)
 	}
 
-	subscriberHub.Broadcast(conn, payload)
-
+	subscriberHub.Broadcast(payload)
 	return nil
 }

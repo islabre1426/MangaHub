@@ -36,14 +36,18 @@ func (api *API) CallAPI(method string, endpoint string, request any, response an
 	} else {
 		req, err = http.NewRequest(method, "http://"+api.Host+endpoint, nil)
 	}
-
 	if err != nil {
 		apiError.Error = fmt.Sprintf("Failed to create request for %s: %v", endpoint, err)
 		return &apiError
 	}
 
+	if len(payload) > 0 {
+		req.Header.Set("Content-Type", "application/json")
+	}
+
 	if jwtToken != "" {
-		req.Header.Add("Token", jwtToken)
+		req.Header.Set("Authorization", "Bearer "+jwtToken)
+		req.Header.Set("Token", jwtToken)
 	}
 
 	res, err := api.Client.Do(req)
@@ -51,22 +55,24 @@ func (api *API) CallAPI(method string, endpoint string, request any, response an
 		apiError.Error = fmt.Sprintf("Failed to request to %s: %v", endpoint, err)
 		return &apiError
 	}
-
-	body, err := io.ReadAll(res.Body)
 	defer res.Body.Close()
 
-	if res.StatusCode > 399 {
-		if err := json.Unmarshal(body, &apiError); err != nil {
-			apiError.Error = fmt.Sprintf("Failed to decode error message from %s: %v", endpoint, err)
-		}
-
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		apiError.Error = fmt.Sprintf("Failed to read response from %s: %v", endpoint, err)
 		return &apiError
 	}
 
-	if response != nil {
+	if res.StatusCode > 399 {
+		if err := json.Unmarshal(body, &apiError); err != nil || apiError.Error == "" {
+			apiError.Error = fmt.Sprintf("HTTP %d from %s: %s", res.StatusCode, endpoint, string(body))
+		}
+		return &apiError
+	}
+
+	if response != nil && len(body) > 0 {
 		if err := json.Unmarshal(body, response); err != nil {
 			apiError.Error = fmt.Sprintf("Failed to decode response from %s: %v", endpoint, err)
-
 			return &apiError
 		}
 	}

@@ -2,7 +2,6 @@ package endpoints
 
 import (
 	"encoding/json"
-	"fmt"
 	"log"
 	"mangahub/cmd/common"
 	"net/http"
@@ -36,12 +35,12 @@ func (c *Client) closeSend() {
 func (c *Client) writePump() {
 	for payload := range c.send {
 		if err := c.conn.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
-			fmt.Printf("Write deadline error for %s: %v", c.username, err)
+			log.Printf("Write deadline error for %s: %v", c.username, err)
 			return
 		}
 
 		if err := c.conn.WriteMessage(websocket.TextMessage, payload); err != nil {
-			fmt.Printf("Write failed for %s: %v", c.username, err)
+			log.Printf("Write failed for %s: %v", c.username, err)
 			return
 		}
 	}
@@ -100,6 +99,9 @@ func (h *Hub) Run() {
 var upgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
 	WriteBufferSize: 1024,
+	CheckOrigin: func(r *http.Request) bool {
+		return true
+	},
 }
 
 func HandleWS(ctx *gin.Context, hub *Hub) {
@@ -121,11 +123,9 @@ func HandleWS(ctx *gin.Context, hub *Hub) {
 		return
 	}
 
-	defer conn.Close()
-
 	client := &Client{
 		conn:     conn,
-		send:     make(chan []byte),
+		send:     make(chan []byte, 64),
 		username: *username,
 		room:     room,
 	}
@@ -137,27 +137,38 @@ func HandleWS(ctx *gin.Context, hub *Hub) {
 
 	defer func() {
 		hub.unregister <- client
-		conn.Close()
+		_ = conn.Close()
 	}()
 
 	for {
 		_, raw, err := conn.ReadMessage()
 		if err != nil {
 			if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseNormalClosure) {
-				ctx.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Read error for %s: %v", client.username, err)})
-				return
+				log.Printf("Read error for %s in room %q: %v", client.username, client.room, err)
 			}
+			return
 		}
 
 		if len(raw) == 0 {
 			continue
 		}
 
+		// Accept either a JSON common.ChatMessage from the updated TUI or plain text
+		var parsed common.ChatMessage
+		text := string(raw)
+		msgType := "chat"
+		if err := json.Unmarshal(raw, &parsed); err == nil && parsed.Text != "" {
+			text = parsed.Text
+			if parsed.Type != "" {
+				msgType = parsed.Type
+			}
+		}
+
 		outgoing := common.ChatMessage{
-			Type:      "chat",
+			Type:      msgType,
 			Room:      client.room,
 			Username:  client.username,
-			Text:      string(raw),
+			Text:      text,
 			Timestamp: time.Now(),
 		}
 

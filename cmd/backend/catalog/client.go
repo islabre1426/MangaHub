@@ -2,18 +2,34 @@ package catalog
 
 import (
 	"context"
+	"fmt"
 	pb "mangahub/cmd/catalog/gen"
+	"os"
+	"strconv"
 	"time"
 )
 
-var (
-	timeout   = 5 * time.Second
-	parentCtx = context.Background()
-)
+const defaultRPCTimeout = 2 * time.Second
+
+func getRPCTimeout() time.Duration {
+	if raw := os.Getenv("GRPC_TIMEOUT_MS"); raw != "" {
+		if ms, err := strconv.Atoi(raw); err == nil && ms > 0 {
+			return time.Duration(ms) * time.Millisecond
+		}
+	}
+	return defaultRPCTimeout
+}
+
+func withCatalogTimeout() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.Background(), getRPCTimeout())
+}
 
 func CallGetManga(client pb.MangaCatalogClient, id int64) (*pb.Manga, error) {
-	ctx, cancel := context.WithTimeout(parentCtx, timeout)
+	if client == nil {
+		return nil, fmt.Errorf("catalog gRPC client is nil")
+	}
 
+	ctx, cancel := withCatalogTimeout()
 	defer cancel()
 
 	resp, err := client.GetManga(ctx, &pb.GetMangaRequest{Id: id})
@@ -25,8 +41,11 @@ func CallGetManga(client pb.MangaCatalogClient, id int64) (*pb.Manga, error) {
 }
 
 func CallSearchManga(client pb.MangaCatalogClient, query string, page int64, pageSize int64) (*pb.MangaList, error) {
-	ctx, cancel := context.WithTimeout(parentCtx, timeout)
+	if client == nil {
+		return nil, fmt.Errorf("catalog gRPC client is nil")
+	}
 
+	ctx, cancel := withCatalogTimeout()
 	defer cancel()
 
 	resp, err := client.SearchManga(ctx, &pb.SearchMangaRequest{
@@ -34,7 +53,6 @@ func CallSearchManga(client pb.MangaCatalogClient, query string, page int64, pag
 		Page:       page,
 		PageSize:   pageSize,
 	})
-
 	if err != nil {
 		return nil, err
 	}
@@ -42,13 +60,15 @@ func CallSearchManga(client pb.MangaCatalogClient, query string, page int64, pag
 	return resp, nil
 }
 
-func CallUpdateChapters(client pb.MangaCatalogClient, mangaId int64) (*pb.UpdateChaptersResponse, error) {
-	ctx, cancel := context.WithTimeout(parentCtx, timeout)
+func CallUpdateChapters(client pb.MangaCatalogClient, mangaID int64) (*pb.UpdateChaptersResponse, error) {
+	if client == nil {
+		return nil, fmt.Errorf("catalog gRPC client is nil")
+	}
 
+	ctx, cancel := withCatalogTimeout()
 	defer cancel()
 
-	resp, err := client.UpdateChapters(ctx, &pb.UpdateChaptersRequest{MangaId: mangaId})
-
+	resp, err := client.UpdateChapters(ctx, &pb.UpdateChaptersRequest{MangaId: mangaID})
 	if err != nil {
 		return nil, err
 	}
@@ -57,8 +77,11 @@ func CallUpdateChapters(client pb.MangaCatalogClient, mangaId int64) (*pb.Update
 }
 
 func CallPing(client pb.MangaCatalogClient) (*pb.Empty, error) {
-	ctx, cancel := context.WithTimeout(parentCtx, timeout)
+	if client == nil {
+		return nil, fmt.Errorf("catalog gRPC client is nil")
+	}
 
+	ctx, cancel := withCatalogTimeout()
 	defer cancel()
 
 	resp, err := client.Ping(ctx, &pb.Empty{})

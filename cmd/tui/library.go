@@ -15,145 +15,165 @@ type progressUpdateResponse struct {
 	Version int `json:"version"`
 }
 
-var status = []string{
+type libraryRowWidgets struct {
+	statusDropdown   *tview.DropDown
+	chapterIndicator *tview.TextView
+	entry            *common.UserLibrary
+}
+
+var statusOptions = []string{
 	"plan-to-read",
 	"reading",
 	"completed",
 }
 
 func NewLibraryPage(app *tview.Application, pages *tview.Pages, api *API, state *State) {
-	flex := tview.NewFlex()
+	flex := tview.NewFlex().SetDirection(tview.FlexRow)
 
-	header := tview.NewGrid()
-	header.SetRows(0).SetColumns(0, 0, 0)
-
-	flex.SetDirection(tview.FlexColumnCSS)
-	flex.AddItem(header, 0, 1, false)
-
+	header := tview.NewGrid().SetRows(1).SetColumns(0, 0, 0)
 	header.
-		AddItem(tview.NewTextView().SetText("Manga"), 0, 0, 1, 1, 0, 0, false).
-		AddItem(tview.NewTextView().SetText("Status"), 0, 1, 1, 1, 0, 0, false).
-		AddItem(tview.NewTextView().SetText("Chapter"), 0, 2, 1, 1, 0, 0, false)
+		AddItem(tview.NewTextView().SetText("[yellow]Manga").SetDynamicColors(true), 0, 0, 1, 1, 0, 0, false).
+		AddItem(tview.NewTextView().SetText("[yellow]Status").SetDynamicColors(true), 0, 1, 1, 1, 0, 0, false).
+		AddItem(tview.NewTextView().SetText("[yellow]Chapter").SetDynamicColors(true), 0, 2, 1, 1, 0, 0, false)
+	flex.AddItem(header, 1, 0, false)
 
-	library := []*common.UserLibrary{}
-
-	apiErr := api.CallAPI(http.MethodGet, "/api/library", nil, library, state.Token)
-	if apiErr != nil {
+	var library []*common.UserLibrary
+	if apiErr := api.CallAPI(http.MethodGet, "/api/library", nil, &library, state.Token); apiErr != nil {
 		ShowPopupWidget(app, pages, "Failed to get library entries: "+apiErr.Error, flex)
 		return
 	}
 
-	for _, e := range library {
-		manga := pb.Manga{}
+	rowWidgets := make(map[int64]*libraryRowWidgets)
 
-		mangaId := strconv.FormatInt(e.MangaID, 10)
+	for _, item := range library {
+		e := item
+		var manga pb.Manga
+		mangaIDStr := strconv.FormatInt(e.MangaID, 10)
 
-		apiErr := api.CallAPI(http.MethodGet, "/api/library/"+mangaId, nil, &manga, "")
-		if apiErr != nil {
+		if apiErr := api.CallAPI(http.MethodGet, "/api/manga/"+mangaIDStr, nil, &manga, state.Token); apiErr != nil {
 			ShowPopupWidget(app, pages, fmt.Sprintf("Failed to get manga id %d: %v", e.MangaID, apiErr.Error), flex)
 			return
 		}
 
-		statusDropdown := tview.NewDropDown()
+		maxChapters := int(manga.GetTotalChapters())
 
-		statusDropdown.SetOptions(status, func(text string, _ int) {
-			if err := sendProgressUpdate(e.MangaID, e.CurrentChapter, text, api, state); err != nil {
+		chapterDecrement := tview.NewButton("-")
+		chapterCurrent := tview.NewTextView().SetTextAlign(tview.AlignCenter).SetText(strconv.Itoa(e.CurrentChapter))
+		chapterIncrement := tview.NewButton("+")
+
+		statusDropdown := tview.NewDropDown()
+		statusDropdown.SetOptions(statusOptions, nil)
+		if idx := slices.Index(statusOptions, e.Status); idx >= 0 {
+			statusDropdown.SetCurrentOption(idx)
+		}
+		statusDropdown.SetSelectedFunc(func(text string, _ int) {
+			if text == e.Status {
+				return
+			}
+
+			if err := sendProgressUpdate(e.MangaID, e.CurrentChapter, text, maxChapters, api, state); err != nil {
 				ShowPopupWidget(app, pages, err.Error(), flex)
 				return
 			}
+
+			e.Status = text
 		})
-
-		statusDropdown.SetCurrentOption(slices.Index(status, e.Status))
-
-		chapterChange := tview.NewGrid()
-		chapterDecrement := tview.NewButton("-")
-		chapterCurrent := tview.NewTextView()
-		chapterIncrement := tview.NewButton("+")
 
 		chapterDecrement.SetSelectedFunc(func() {
 			newChapter := e.CurrentChapter - 1
 
-			if err := sendProgressUpdate(e.MangaID, newChapter, e.Status, api, state); err != nil {
+			if err := sendProgressUpdate(e.MangaID, newChapter, e.Status, maxChapters, api, state); err != nil {
 				ShowPopupWidget(app, pages, err.Error(), flex)
 				return
 			}
 
-			chapterCurrent.SetText(strconv.FormatInt(int64(newChapter), 10))
+			e.CurrentChapter = newChapter
+			chapterCurrent.SetText(strconv.Itoa(newChapter))
 		})
 
 		chapterIncrement.SetSelectedFunc(func() {
 			newChapter := e.CurrentChapter + 1
 
-			if err := sendProgressUpdate(e.MangaID, newChapter, e.Status, api, state); err != nil {
+			if err := sendProgressUpdate(e.MangaID, newChapter, e.Status, maxChapters, api, state); err != nil {
 				ShowPopupWidget(app, pages, err.Error(), flex)
 				return
 			}
 
-			chapterCurrent.SetText(strconv.FormatInt(int64(newChapter), 10))
+			e.CurrentChapter = newChapter
+			chapterCurrent.SetText(strconv.Itoa(newChapter))
 		})
 
-		chapterChange.SetRows(0).SetColumns(3, 0, 3)
-
+		chapterChange := tview.NewGrid().SetRows(1).SetColumns(3, 0, 3)
 		chapterChange.
 			AddItem(chapterDecrement, 0, 0, 1, 1, 0, 0, false).
 			AddItem(chapterCurrent, 0, 1, 1, 1, 0, 0, false).
 			AddItem(chapterIncrement, 0, 2, 1, 1, 0, 0, false)
 
-		go readProgressUpdate(statusDropdown, chapterCurrent, state)
+		rowWidgets[e.MangaID] = &libraryRowWidgets{
+			statusDropdown:   statusDropdown,
+			chapterIndicator: chapterCurrent,
+			entry:            e,
+		}
 
-		entry := tview.NewGrid()
-		entry.SetRows(0).SetColumns(0, 0, 0)
+		entry := tview.NewGrid().SetRows(1).SetColumns(0, 0, 0)
 		entry.
 			AddItem(tview.NewTextView().SetText(manga.GetTitle()), 0, 0, 1, 1, 0, 0, false).
 			AddItem(statusDropdown, 0, 1, 1, 1, 0, 0, false).
 			AddItem(chapterChange, 0, 2, 1, 1, 0, 0, false)
 
-		flex.AddItem(entry, 0, 1, false)
+		flex.AddItem(entry, 1, 0, false)
 	}
+
+	go listenTCPProgressUpdates(app, rowWidgets, state)
 
 	pages.AddPage("page-library", flex, true, false)
 }
 
-func readProgressUpdate(statusDropdown *tview.DropDown, chapterIndicator *tview.TextView, state *State) error {
+func listenTCPProgressUpdates(app *tview.Application, rowWidgets map[int64]*libraryRowWidgets, state *State) {
 	for {
-		message, err := ReadProgressUpdate(state.TCPConn)
-		if err != nil {
-			return err
+		if state.TCPConn == nil {
+			return
 		}
 
-		statusDropdown.SetCurrentOption(slices.Index(status, message.Status))
-		chapterIndicator.SetText(strconv.FormatInt(int64(message.Chapter), 10))
+		message, err := ReadProgressUpdate(state.TCPConn)
+		if err != nil {
+			return
+		}
+
+		app.QueueUpdateDraw(func() {
+			target, ok := rowWidgets[message.MangaID]
+			if !ok {
+				return
+			}
+
+			target.entry.CurrentChapter = message.Chapter
+			target.chapterIndicator.SetText(strconv.Itoa(message.Chapter))
+
+			if message.Status != "" {
+				target.entry.Status = message.Status
+
+				if idx := slices.Index(statusOptions, message.Status); idx >= 0 {
+					target.statusDropdown.SetCurrentOption(idx)
+				}
+			}
+		})
 	}
 }
 
-func sendProgressUpdate(mangaId int64, chapter int, status string, api *API, state *State) error {
-	var apiErr *APIError
-	response := progressUpdateResponse{}
-
-	if chapter > 0 {
-		endpoint := "/api/library/" + strconv.FormatInt(mangaId, 10) + "/progress"
-
-		request := common.SaveReadingProgressRequest{
-			CurrentChapter: chapter,
-		}
-
-		apiErr = api.CallAPI(http.MethodPut, endpoint, &request, &response, state.Token)
+func sendProgressUpdate(mangaID int64, chapter int, status string, maxChapters int, api *API, state *State) error {
+	if chapter < 0 || (maxChapters > 0 && chapter > maxChapters) {
+		return fmt.Errorf("chapter must be between 0 and %d", maxChapters)
 	}
 
-	if apiErr != nil {
-		return fmt.Errorf("Failed to update progress for manga id %d: %v", mangaId, apiErr.Error)
+	endpoint := "/api/library/" + strconv.FormatInt(mangaID, 10) + "/progress"
+	request := common.SaveReadingProgressRequest{
+		CurrentChapter: chapter,
+		Status:         status,
 	}
+	var response progressUpdateResponse
 
-	message := common.TCPProgressMessage{
-		Type:    "progress_updated",
-		MangaID: mangaId,
-		Chapter: chapter,
-		Status:  status,
-		Version: response.Version,
-	}
-
-	if err := SendProgressUpdate(state.TCPConn, message); err != nil {
-		return fmt.Errorf("Failed to send TCP progress update for manga id %d: %v", mangaId, err.Error())
+	if apiErr := api.CallAPI(http.MethodPut, endpoint, &request, &response, state.Token); apiErr != nil {
+		return fmt.Errorf("failed to update progress for manga id %d: %v", mangaID, apiErr.Error)
 	}
 
 	return nil

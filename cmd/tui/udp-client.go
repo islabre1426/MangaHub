@@ -8,35 +8,40 @@ import (
 	"os"
 )
 
-var bufferSize = 1024
+const udpBufferSize = 4096
 
-func ReadNewChapterUpdate(conn *net.UDPConn) (*common.UDPMessage, error) {
-	var payload common.UDPMessage
+type udpSubscriptionMessage struct {
+	Type     string `json:"type"`
+	UserID   int64  `json:"user_id,omitempty"`
+	Username string `json:"username,omitempty"`
+}
 
-	buffer := make([]byte, bufferSize)
+func ReadUdpNotification(conn *net.UDPConn) (*common.UDPMessage, error) {
+	if conn == nil {
+		return nil, fmt.Errorf("UDP connection is nil")
+	}
+
+	buffer := make([]byte, udpBufferSize)
 	n, err := conn.Read(buffer)
-
 	if err != nil {
 		return nil, fmt.Errorf("Failed to read new chapter update: %v", err)
 	}
 
-	message := buffer[:n]
-
-	if err := json.Unmarshal(message, &payload); err != nil {
+	var payload common.UDPMessage
+	if err := json.Unmarshal(buffer[:n], &payload); err != nil {
 		return nil, fmt.Errorf("Failed to decode new chapter update: %v", err)
 	}
 
 	return &payload, nil
 }
 
-func StartUdpClient() (*net.UDPConn, error) {
+func StartUdpClient(userID int64, username string) (*net.UDPConn, error) {
 	udpPort, ok := os.LookupEnv("UDP_PORT")
 	if !ok || udpPort == "" {
-		return nil, fmt.Errorf("UDP_PORT is missing or has empty value in .env")
+		udpPort = "9091"
 	}
 
 	addr := "127.0.0.1:" + udpPort
-
 	resolvedAddr, err := net.ResolveUDPAddr("udp", addr)
 	if err != nil {
 		return nil, fmt.Errorf("Failed to resolve UDP address for %s: %v", addr, err)
@@ -44,8 +49,37 @@ func StartUdpClient() (*net.UDPConn, error) {
 
 	conn, err := net.DialUDP("udp", nil, resolvedAddr)
 	if err != nil {
-		return nil, fmt.Errorf("Failed to connect to start admin UDP client: %v", err)
+		return nil, fmt.Errorf("Failed to connect UDP client: %v", err)
+	}
+
+	subPayload, err := json.Marshal(udpSubscriptionMessage{
+		Type:     "subscribe",
+		UserID:   userID,
+		Username: username,
+	})
+	if err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("Failed to encode UDP subscribe datagram: %v", err)
+	}
+
+	if _, err := conn.Write(subPayload); err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("Failed to send UDP subscribe datagram: %v", err)
 	}
 
 	return conn, nil
+}
+
+func UnsubscribeUdpClient(conn *net.UDPConn, userID int64, username string) {
+	if conn == nil {
+		return
+	}
+	unsubPayload, err := json.Marshal(udpSubscriptionMessage{
+		Type:     "unsubscribe",
+		UserID:   userID,
+		Username: username,
+	})
+	if err == nil {
+		_, _ = conn.Write(unsubPayload)
+	}
 }

@@ -1,19 +1,17 @@
 package main
 
 import (
+	"strings"
+
 	"github.com/rivo/tview"
-	"golang.org/x/text/cases"
-	"golang.org/x/text/language"
 )
 
 func NewFormWidget(title string) *tview.Form {
 	form := tview.NewForm()
-
 	form.
 		SetTitle(title).
 		SetTitleAlign(tview.AlignCenter).
 		SetBorder(true)
-
 	return form
 }
 
@@ -21,14 +19,11 @@ func newHubButton(name string, app *tview.Application, pages *tview.Pages, state
 	button := tview.NewButton(name)
 
 	button.SetSelectedFunc(func() {
-		if name == "Library" {
-			if state.Token == "" {
-				ShowPopupWidget(app, pages, "Error: Login is required to view library", nil)
-				return
-			}
+		if name == "Library" && state.Token == "" {
+			ShowPopupWidget(app, pages, "Error: Login is required to view library", nil)
+			return
 		}
-
-		pages.SwitchToPage("page-" + cases.Lower(language.English).String(name))
+		pages.SwitchToPage("page-" + strings.ToLower(name))
 	})
 
 	return button
@@ -36,12 +31,19 @@ func newHubButton(name string, app *tview.Application, pages *tview.Pages, state
 
 func newEntryButton(app *tview.Application, pages *tview.Pages, state *State) *tview.Flex {
 	flex := tview.NewFlex()
-
 	flex.
 		AddItem(newHubButton("Login", app, pages, state), 0, 1, false).
 		AddItem(newHubButton("Register", app, pages, state), 0, 1, false)
-
 	return flex
+}
+
+func NewNotificationsPage(pages *tview.Pages, state *State) {
+	notifView := tview.NewTextView().
+		SetDynamicColors(true).
+		SetScrollable(true)
+	notifView.SetBorder(true).SetTitle("Chapter Notifications (UDP)")
+	state.NotificationsView = notifView
+	pages.AddPage("page-notifications", notifView, true, false)
 }
 
 func NewHub(app *tview.Application, state *State) (*tview.Grid, *tview.Pages, *tview.Flex) {
@@ -51,16 +53,15 @@ func NewHub(app *tview.Application, state *State) (*tview.Grid, *tview.Pages, *t
 	pages := tview.NewPages()
 	footer := tview.NewTextView()
 
-	header.
-		SetRows(0, 0, 0).
-		SetColumns(0, 0)
+	header.SetRows(1, 1, 1).SetColumns(0, 0)
 
 	entryButtons := newEntryButton(app, pages, state)
 
 	navButtons.
 		AddItem(newHubButton("Discover", app, pages, state), 0, 1, false).
 		AddItem(newHubButton("Discussion", app, pages, state), 0, 1, false).
-		AddItem(newHubButton("Library", app, pages, state), 0, 1, false)
+		AddItem(newHubButton("Library", app, pages, state), 0, 1, false).
+		AddItem(newHubButton("Notifications", app, pages, state), 0, 1, false)
 
 	header.
 		AddItem(tview.NewTextView().SetText("MangaHub"), 1, 0, 1, 1, 0, 0, false).
@@ -70,15 +71,11 @@ func NewHub(app *tview.Application, state *State) (*tview.Grid, *tview.Pages, *t
 	footer.
 		SetTextAlign(tview.AlignCenter).
 		SetDynamicColors(true).
-		SetText("[green]Left Click[white]: Select | [green]Ctrl+C[white]: Exit the app")
+		SetText("[green]Enter/Click[white]: Select | [green]Ctrl+C[white]: Exit the app")
 
+	grid.SetRows(3, 0, 1).SetColumns(0, 0, 0).SetBorders(true)
 	grid.
-		SetRows(3, 0, 1).
-		SetColumns(0, 0, 0).
-		SetBorders(true)
-
-	grid.
-		AddItem(header, 0, 0, 1, 3, 3, 0, false).
+		AddItem(header, 0, 0, 1, 3, 0, 0, false).
 		AddItem(pages, 1, 0, 1, 3, 0, 0, true).
 		AddItem(footer, 2, 0, 1, 3, 0, 0, false)
 
@@ -88,13 +85,11 @@ func NewHub(app *tview.Application, state *State) (*tview.Grid, *tview.Pages, *t
 func ShowPopupWidget(app *tview.Application, pages *tview.Pages, message string, focusBack tview.Primitive) {
 	modalPage := "page-error-modal"
 
-	modal := tview.NewModal()
-
-	modal.SetText(message).
+	modal := tview.NewModal().
+		SetText(message).
 		AddButtons([]string{"OK"}).
 		SetDoneFunc(func(_ int, _ string) {
 			pages.RemovePage(modalPage)
-
 			if focusBack != nil {
 				app.SetFocus(focusBack)
 			}

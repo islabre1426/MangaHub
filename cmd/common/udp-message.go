@@ -1,7 +1,7 @@
 package common
 
 type UDPMessage struct {
-	Type    string `json:"type"`
-	MangaID int64  `json:"manga_id"`
-	Chapter int64  `json:"chapter"`
+	Type       string `json:"type"`
+	MangaTitle string `json:"manga_title"`
+	Chapter    int    `json:"chapter"`
 }

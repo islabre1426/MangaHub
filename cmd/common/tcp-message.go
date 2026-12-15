@@ -9,5 +9,7 @@ type TCPProgressMessage struct {
 }
 
 type TCPAuthMessage struct {
+	Type     string `json:"type"`
 	Username string `json:"username"`
+	Token    string `json:"token,omitempty"`
 }

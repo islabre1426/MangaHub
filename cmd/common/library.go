@@ -10,3 +10,8 @@ type UserLibrary struct {
 	UpdatedAt      time.Time `json:"updated_at"`
 	Version        int       `json:"version"`
 }
+
+type SaveReadingProgressRequest struct {
+	CurrentChapter int    `json:"current_chapter"`
+	Status         string `json:"status,omitempty"`
+}

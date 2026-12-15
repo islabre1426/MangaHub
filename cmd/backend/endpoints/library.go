@@ -4,23 +4,30 @@ import (
 	"mangahub/cmd/backend/db"
 	"mangahub/cmd/common"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
 
 type addMangaToLibraryRequest struct {
-	MangaID int64 `json:"manga_id"`
+	MangaID int64 `json:"manga_id" binding:"required"`
 }
 
-func HandleGetLibrary(ctx *gin.Context, db *db.BackendDB) {
-	id, err := GetIdFromGinContext(ctx)
+var validLibraryStatuses = []string{
+	"plan-to-read",
+	"reading",
+	"completed",
+}
+
+func HandleGetLibrary(ctx *gin.Context, database *db.BackendDB) {
+	userID, err := GetIdFromGinContext(ctx)
 	if err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
 
-	library, err := db.GetLibraryEntriesOfUser(*id)
+	library, err := database.GetLibraryEntriesOfUser(*userID)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -29,21 +36,20 @@ func HandleGetLibrary(ctx *gin.Context, db *db.BackendDB) {
 	ctx.JSON(http.StatusOK, library)
 }
 
-func HandleAddMangaToLibrary(ctx *gin.Context, db *db.BackendDB) {
-	userId, err := GetIdFromGinContext(ctx)
+func HandleAddMangaToLibrary(ctx *gin.Context, database *db.BackendDB) {
+	userID, err := GetIdFromGinContext(ctx)
 	if err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
 
 	var input addMangaToLibraryRequest
-
-	if err := ctx.ShouldBindJSON(&input); err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Please specify all required fields"})
+	if err := ctx.ShouldBindJSON(&input); err != nil || input.MangaID < 1 {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Valid manga_id is required"})
 		return
 	}
 
-	if err := db.AddMangaToLibrary(*userId, input.MangaID); err != nil {
+	if err := database.AddMangaToLibrary(*userID, input.MangaID); err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -51,62 +57,47 @@ func HandleAddMangaToLibrary(ctx *gin.Context, db *db.BackendDB) {
 	ctx.JSON(http.StatusCreated, gin.H{})
 }
 
-func HandleSaveReadingStatus(ctx *gin.Context, db *db.BackendDB) {
-	userId, err := GetIdFromGinContext(ctx)
+func HandleSaveReadingProgress(ctx *gin.Context, database *db.BackendDB) {
+	userID, err := GetIdFromGinContext(ctx)
 	if err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
 
-	mangaId, err := strconv.Atoi(ctx.Param("mangaId"))
-	if err != nil || mangaId < 1 {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Invalid mangaId"})
-		return
-	}
-
-	var input common.SaveReadingStatusRequest
-
-	if err := ctx.ShouldBindJSON(&input); err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Please specify all required fields"})
-		return
-	}
-
-	v, err := db.UpdateMangaReadingStatus(*userId, mangaId, input.Status)
-
-	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	ctx.JSON(http.StatusOK, gin.H{"version": v})
-}
-
-func HandleSaveReadingProgress(ctx *gin.Context, db *db.BackendDB) {
-	userId, err := GetIdFromGinContext(ctx)
-	if err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	mangaId, err := strconv.Atoi(ctx.Param("mangaId"))
-	if err != nil || mangaId < 1 {
+	mangaID, err := strconv.ParseInt(ctx.Param("mangaId"), 10, 64)
+	if err != nil || mangaID < 1 {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Invalid mangaId"})
 		return
 	}
 
 	var input common.SaveReadingProgressRequest
-
 	if err := ctx.ShouldBindJSON(&input); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Please specify all required fields"})
 		return
 	}
 
-	v, err := db.UpdateMangaReadingProgress(*userId, mangaId, input.CurrentChapter)
+	if input.CurrentChapter < 0 {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "current_chapter must be >= 0"})
+		return
+	}
 
+	if input.Status != "" && !slices.Contains(validLibraryStatuses, input.Status) {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Invalid reading status"})
+		return
+	}
+
+	if input.Status != "" {
+		if _, err := database.UpdateMangaReadingStatus(*userID, int(mangaID), input.Status); err != nil {
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+	}
+
+	version, err := database.UpdateMangaReadingProgress(*userID, int(mangaID), input.CurrentChapter)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	ctx.JSON(http.StatusOK, gin.H{"version": v})
+	ctx.JSON(http.StatusOK, gin.H{"version": version})
 }

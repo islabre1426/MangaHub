@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/rivo/tview"
@@ -12,7 +13,8 @@ type loginRequest struct {
 }
 
 type loginResponse struct {
-	Token string `json:"token"`
+	Token  string `json:"token"`
+	UserID int64  `json:"user_id"`
 }
 
 type registerRequest struct {
@@ -49,50 +51,63 @@ func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *S
 				return
 			}
 
-			loginRequest := &loginRequest{
+			req := &loginRequest{
 				Username: username,
 				Password: password,
 			}
+			resp := &loginResponse{}
 
-			loginResponse := &loginResponse{}
-
-			apiErr := api.CallAPI(http.MethodPost, "/api/auth/login", loginRequest, loginResponse, "")
-			if apiErr != nil {
+			if apiErr := api.CallAPI(http.MethodPost, "/api/auth/login", req, resp, ""); apiErr != nil {
 				ShowPopupWidget(app, pages, apiErr.Error, form)
 				return
 			}
 
-			state.Token = loginResponse.Token
-			state.Username = loginRequest.Username
+			state.Token = resp.Token
+			state.Username = req.Username
 
-			tcpConn, err := StartTcpClient()
+			// Dial TCP and immediately perform the required JSON auth handshake
+			tcpConn, err := StartTcpClient(state.Username, state.Token)
 			if err != nil {
-				ShowPopupWidget(app, pages, err.Error(), form)
+				ShowPopupWidget(app, pages, "TCP connect failed: "+err.Error(), form)
 				return
 			}
 
-			udpConn, err := StartUdpClient()
+			// Dial UDP and immediately send the subscribe datagram
+			udpConn, err := StartUdpClient(resp.UserID, state.Username)
 			if err != nil {
-				ShowPopupWidget(app, pages, err.Error(), form)
+				tcpConn.Close()
+				ShowPopupWidget(app, pages, "UDP subscribe failed: "+err.Error(), form)
 				return
 			}
 
 			state.TCPConn = tcpConn
 			state.UDPConn = udpConn
 
-			ShowPopupWidget(app, pages, "Login successfully as "+loginRequest.Username, form)
+			// Listen for incoming UDP new_chapter datagrams and show an in-app alert safely
+			go listenUDPNotifications(app, pages, state)
+
+			ShowPopupWidget(app, pages, "Login successfully as "+req.Username, form)
 
 			entryButtons.Clear()
 			entryButtons.
-				AddItem(tview.NewTextView().SetText("Logged in as "+loginRequest.Username), 0, 1, false).
+				AddItem(tview.NewTextView().SetText("Logged in as "+req.Username), 0, 1, false).
 				AddItem(tview.NewButton("Logout").SetSelectedFunc(func() {
+					if state.UDPConn != nil {
+						UnsubscribeUdpClient(state.UDPConn, resp.UserID, state.Username)
+						state.UDPConn.Close()
+						state.UDPConn = nil
+					}
+					if state.TCPConn != nil {
+						state.TCPConn.Close()
+						state.TCPConn = nil
+					}
+					if state.WSConn != nil {
+						DisconnectChat(state)
+					}
 					state.Token = ""
 					state.Username = ""
-					state.TCPConn.Close()
-					state.UDPConn.Close()
 
 					ShowPopupWidget(app, pages, "Logged out successfully!", pages)
-
 					pages.SwitchToPage("page-discover")
 
 					entryButtons.Clear()
@@ -102,7 +117,6 @@ func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *S
 				}), 0, 1, false)
 
 			NewLibraryPage(app, pages, api, state)
-
 			pages.SwitchToPage("page-discover")
 		}).
 		AddButton("New user?", func() {
@@ -110,8 +124,29 @@ func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *S
 		})
 
 	form.SetButtonsAlign(tview.AlignCenter)
-
 	return form
+}
+
+func listenUDPNotifications(app *tview.Application, pages *tview.Pages, state *State) {
+	for {
+		if state.UDPConn == nil {
+			return
+		}
+		notif, err := ReadUdpNotification(state.UDPConn)
+		if err != nil {
+			return
+		}
+
+		app.QueueUpdateDraw(func() {
+			msg := fmt.Sprintf("New chapter released! Manga: %s, Chapter: %d", notif.MangaTitle, notif.Chapter)
+
+			if state.NotificationsView != nil {
+				state.NotificationsView.Write([]byte(msg + "\n"))
+			}
+
+			ShowPopupWidget(app, pages, msg, pages)
+		})
+	}
 }
 
 func newRegisterForm(app *tview.Application, pages *tview.Pages, api *API) *tview.Form {
@@ -134,20 +169,18 @@ func newRegisterForm(app *tview.Application, pages *tview.Pages, api *API) *tvie
 				ShowPopupWidget(app, pages, "All fields must not be empty", form)
 				return
 			}
-
 			if password != repeatPassword {
 				ShowPopupWidget(app, pages, "Password did not match", form)
 				return
 			}
 
-			registerRequest := &registerRequest{
+			req := &registerRequest{
 				Username:       username,
 				Password:       password,
 				RepeatPassword: repeatPassword,
 			}
 
-			err := api.CallAPI(http.MethodPost, "/api/auth/register", registerRequest, nil, "")
-			if err != nil {
+			if err := api.CallAPI(http.MethodPost, "/api/auth/register", req, nil, ""); err != nil {
 				ShowPopupWidget(app, pages, err.Error, form)
 				return
 			}
@@ -160,6 +193,5 @@ func newRegisterForm(app *tview.Application, pages *tview.Pages, api *API) *tvie
 		})
 
 	form.SetButtonsAlign(tview.AlignCenter)
-
 	return form
 }

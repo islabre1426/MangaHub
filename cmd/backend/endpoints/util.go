@@ -7,30 +7,34 @@ import (
 )
 
 func GetIdFromGinContext(ctx *gin.Context) (*int64, error) {
-	rawId, ok := ctx.Get("id")
+	rawID, ok := ctx.Get("id")
 	if !ok {
-		return nil, fmt.Errorf("Missing required user ID")
+		return nil, fmt.Errorf("missing required user ID")
 	}
 
-	retrievedId, ok := rawId.(float64)
-	if !ok {
+	switch v := rawID.(type) {
+	case int64:
+		return &v, nil
+	case float64:
+		id := int64(v)
+		return &id, nil
+	case int:
+		id := int64(v)
+		return &id, nil
+	default:
 		return nil, fmt.Errorf("ID is not a number")
 	}
-
-	id := int64(retrievedId)
-
-	return &id, nil
 }
 
 func GetUsernameFromGinContext(ctx *gin.Context) (*string, error) {
 	rawUsername, ok := ctx.Get("username")
 	if !ok {
-		return nil, fmt.Errorf("Missing required username")
+		return nil, fmt.Errorf("missing required username")
 	}
 
 	username, ok := rawUsername.(string)
 	if !ok {
-		return nil, fmt.Errorf("Username is not a string")
+		return nil, fmt.Errorf("username is not a string")
 	}
 
 	return &username, nil
@@ -39,12 +43,12 @@ func GetUsernameFromGinContext(ctx *gin.Context) (*string, error) {
 func GetRoleFromGinContext(ctx *gin.Context) (*string, error) {
 	rawRole, ok := ctx.Get("role")
 	if !ok {
-		return nil, fmt.Errorf("Missing required role")
+		return nil, fmt.Errorf("missing required role")
 	}
 
 	role, ok := rawRole.(string)
 	if !ok {
-		return nil, fmt.Errorf("Role is not a string")
+		return nil, fmt.Errorf("role is not a string")
 	}
 
 	return &role, nil

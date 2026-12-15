@@ -11,7 +11,11 @@ import (
 func HandleHealthCheck(ctx *gin.Context, client pb.MangaCatalogClient) {
 	_, err := catalog.CallPing(client)
 	if err != nil {
-		ctx.JSON(http.StatusServiceUnavailable, gin.H{"error": "Catalog not available"})
+		ctx.JSON(http.StatusServiceUnavailable, gin.H{
+			"backend": true,
+			"catalog": false,
+			"error":   "Catalog not available",
+		})
 		return
 	}
 

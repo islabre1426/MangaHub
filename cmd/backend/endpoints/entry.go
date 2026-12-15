@@ -2,9 +2,11 @@ package endpoints
 
 import (
 	"database/sql"
+	"errors"
 	"mangahub/cmd/backend/db"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -27,28 +29,25 @@ var (
 	JwtIssuer        = "MangaHub"
 )
 
-func HandleLogin(ctx *gin.Context, db *db.BackendDB) {
+func HandleLogin(ctx *gin.Context, database *db.BackendDB) {
 	var input loginInput
-
 	if err := ctx.ShouldBindJSON(&input); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Please specify all required fields"})
 		return
 	}
 
-	user, err := db.GetUser(input.Username)
-
-	if err == sql.ErrNoRows {
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+	user, err := database.GetUser(input.Username)
+	if errors.Is(err, sql.ErrNoRows) {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid username or password"})
 		return
 	}
-
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(input.Password)); err != nil {
-		ctx.JSON(http.StatusForbidden, gin.H{"error": "Invalid password for " + input.Username})
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid password for " + input.Username})
 		return
 	}
 
@@ -71,12 +70,14 @@ func HandleLogin(ctx *gin.Context, db *db.BackendDB) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, gin.H{"token": signed})
+	ctx.JSON(http.StatusOK, gin.H{
+		"token":   signed,
+		"user_id": user.ID,
+	})
 }
 
-func HandleRegister(ctx *gin.Context, db *db.BackendDB) {
+func HandleRegister(ctx *gin.Context, database *db.BackendDB) {
 	var input registerInput
-
 	if err := ctx.ShouldBindJSON(&input); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "Please specify all required fields"})
 		return
@@ -87,7 +88,11 @@ func HandleRegister(ctx *gin.Context, db *db.BackendDB) {
 		return
 	}
 
-	if err := db.AddUser(input.Username, input.Password); err != nil {
+	if err := database.AddUser(input.Username, input.Password); err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "unique") || strings.Contains(strings.ToLower(err.Error()), "exists") {
+			ctx.JSON(http.StatusConflict, gin.H{"error": "Username already exists"})
+			return
+		}
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

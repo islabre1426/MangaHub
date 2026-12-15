@@ -5,10 +5,30 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"mangahub/cmd/backend/catalog"
 	pb "mangahub/cmd/catalog/gen"
 )
+
+func writeCatalogGRPCError(ctx *gin.Context, err error) {
+	if st, ok := status.FromError(err); ok {
+		switch st.Code() {
+		case codes.NotFound:
+			ctx.JSON(http.StatusNotFound, gin.H{"error": st.Message()})
+		case codes.InvalidArgument:
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
+		case codes.Unavailable, codes.DeadlineExceeded:
+			ctx.JSON(http.StatusServiceUnavailable, gin.H{"error": "Catalog service unavailable: " + st.Message()})
+		default:
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+		}
+		return
+	}
+
+	ctx.JSON(http.StatusServiceUnavailable, gin.H{"error": "Catalog service error: " + err.Error()})
+}
 
 func HandleGetManga(ctx *gin.Context, client pb.MangaCatalogClient) {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
@@ -19,7 +39,7 @@ func HandleGetManga(ctx *gin.Context, client pb.MangaCatalogClient) {
 
 	manga, err := catalog.CallGetManga(client, id)
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		writeCatalogGRPCError(ctx, err)
 		return
 	}
 
@@ -28,16 +48,8 @@ func HandleGetManga(ctx *gin.Context, client pb.MangaCatalogClient) {
 
 func HandleSearchManga(ctx *gin.Context, client pb.MangaCatalogClient) {
 	query := ctx.Query("q")
-	pageReq := ctx.Query("page")
-	pageSizeReq := ctx.Query("page_size")
-
-	if pageReq == "" {
-		pageReq = "1"
-	}
-
-	if pageSizeReq == "" {
-		pageSizeReq = "10"
-	}
+	pageReq := ctx.DefaultQuery("page", "1")
+	pageSizeReq := ctx.DefaultQuery("page_size", "10")
 
 	page, err := strconv.ParseInt(pageReq, 10, 64)
 	if err != nil || page < 1 {
@@ -53,7 +65,7 @@ func HandleSearchManga(ctx *gin.Context, client pb.MangaCatalogClient) {
 
 	mangaList, err := catalog.CallSearchManga(client, query, page, pageSize)
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		writeCatalogGRPCError(ctx, err)
 		return
 	}
 

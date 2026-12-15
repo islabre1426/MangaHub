@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/joho/godotenv"
 	"github.com/rivo/tview"
@@ -14,21 +15,22 @@ var Rooms = []string{
 }
 
 func main() {
-	godotenv.Load()
+	_ = godotenv.Load()
+
+	httpPort := os.Getenv("HTTP_PORT")
+	if httpPort == "" {
+		httpPort = "8080"
+	}
 
 	state := &State{}
 
 	defer func() {
+		DisconnectChat(state)
 		if state.TCPConn != nil {
-			state.TCPConn.Close()
+			_ = state.TCPConn.Close()
 		}
-
 		if state.UDPConn != nil {
-			state.UDPConn.Close()
-		}
-
-		if state.WSConn != nil {
-			DisconnectChat(state)
+			_ = state.UDPConn.Close()
 		}
 	}()
 
@@ -36,25 +38,22 @@ func main() {
 	hub, pages, entryButtons := NewHub(app, state)
 	api := &API{
 		Client: &http.Client{},
-		Host:   "127.0.0.1:8080",
+		Host:   "127.0.0.1:" + httpPort,
 	}
 
 	NewLoginPage(app, pages, api, state, entryButtons)
 	NewRegisterPage(app, pages, api)
 	NewDiscoverPage(app, pages, api, state)
 	NewDiscussionPage(app, pages, api, state)
+	NewNotificationsPage(pages, state)
 
-	for _, r := range Rooms {
-		NewChatPage(r, app, pages, api, state)
-	}
+	pages.SwitchToPage("page-discover")
 
-	err := app.
+	if err := app.
 		SetRoot(hub, true).
 		SetFocus(hub).
 		EnableMouse(true).
-		Run()
-
-	if err != nil {
+		Run(); err != nil {
 		log.Fatal(err)
 	}
 }
