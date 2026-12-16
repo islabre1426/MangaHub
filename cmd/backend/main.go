@@ -53,8 +53,9 @@ func main() {
 
 	catalogClient := pb.NewMangaCatalogClient(catalogConn)
 
-	// Start background protocol hubs once at startup (not inside route group blocks)
-	go tcp.StartTcpServer()
+	sessionHub := tcp.NewSessionHub()
+	go sessionHub.Run()
+	go tcp.StartTcpServer(sessionHub)
 
 	resolvedUDPAddr, err := net.ResolveUDPAddr("udp", udpAddr)
 	if err != nil {
@@ -90,7 +91,7 @@ func main() {
 		endpoints.HandleGetManga(ctx, catalogClient)
 	})
 	router.GET("/api/health", func(ctx *gin.Context) {
-		endpoints.HandleHealthCheck(ctx, catalogClient)
+		endpoints.HandleHealthCheck(ctx, catalogClient, udpConn)
 	})
 
 	// Authenticated endpoints
@@ -104,7 +105,7 @@ func main() {
 			endpoints.HandleAddMangaToLibrary(ctx, database)
 		})
 		authenticated.PUT("/api/library/:mangaId/progress", func(ctx *gin.Context) {
-			endpoints.HandleSaveReadingProgress(ctx, database)
+			endpoints.HandleSaveReadingProgress(ctx, database, sessionHub)
 		})
 		authenticated.POST("/api/admin/manga/:id/release", func(ctx *gin.Context) {
 			endpoints.HandleMangaRelease(ctx, catalogClient, subscriberHub)

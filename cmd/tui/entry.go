@@ -65,17 +65,14 @@ func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *S
 			state.Token = resp.Token
 			state.Username = req.Username
 
-			// Dial TCP and immediately perform the required JSON auth handshake
 			tcpConn, err := StartTcpClient(state.Username, state.Token)
 			if err != nil {
 				ShowPopupWidget(app, pages, "TCP connect failed: "+err.Error(), form)
 				return
 			}
 
-			// Dial UDP and immediately send the subscribe datagram
 			udpConn, err := StartUdpClient(resp.UserID, state.Username)
 			if err != nil {
-				tcpConn.Close()
 				ShowPopupWidget(app, pages, "UDP subscribe failed: "+err.Error(), form)
 				return
 			}
@@ -83,41 +80,45 @@ func newLoginForm(app *tview.Application, pages *tview.Pages, api *API, state *S
 			state.TCPConn = tcpConn
 			state.UDPConn = udpConn
 
-			// Listen for incoming UDP new_chapter datagrams and show an in-app alert safely
 			go listenUDPNotifications(app, pages, state)
 
-			ShowPopupWidget(app, pages, "Login successfully as "+req.Username, form)
+			ShowPopupWidget(app, pages, "Login successfully as "+req.Username, form, func() {
+				entryButtons.Clear()
+				entryButtons.
+					AddItem(tview.NewTextView().SetText("Logged in as "+req.Username), 0, 1, false).
+					AddItem(tview.NewButton("Logout").SetSelectedFunc(func() {
+						if state.UDPConn != nil {
+							UnsubscribeUdpClient(state.UDPConn, resp.UserID, state.Username)
+							state.UDPConn.Close()
+							state.UDPConn = nil
+						}
 
-			entryButtons.Clear()
-			entryButtons.
-				AddItem(tview.NewTextView().SetText("Logged in as "+req.Username), 0, 1, false).
-				AddItem(tview.NewButton("Logout").SetSelectedFunc(func() {
-					if state.UDPConn != nil {
-						UnsubscribeUdpClient(state.UDPConn, resp.UserID, state.Username)
-						state.UDPConn.Close()
-						state.UDPConn = nil
-					}
-					if state.TCPConn != nil {
-						state.TCPConn.Close()
-						state.TCPConn = nil
-					}
-					if state.WSConn != nil {
-						DisconnectChat(state)
-					}
-					state.Token = ""
-					state.Username = ""
+						if state.TCPConn != nil {
+							state.TCPConn.Close()
+							state.TCPConn = nil
+						}
 
-					ShowPopupWidget(app, pages, "Logged out successfully!", pages)
-					pages.SwitchToPage("page-discover")
+						if state.WSConn != nil {
+							DisconnectChat(state)
+						}
 
-					entryButtons.Clear()
-					entryButtons.
-						AddItem(newHubButton("Login", app, pages, state), 0, 1, false).
-						AddItem(newHubButton("Register", app, pages, state), 0, 1, false)
-				}), 0, 1, false)
+						state.Token = ""
+						state.Username = ""
 
-			NewLibraryPage(app, pages, api, state)
-			pages.SwitchToPage("page-discover")
+						ShowPopupWidget(app, pages, "Logged out successfully!", pages, func() {
+							pages.SwitchToPage("page-discover")
+
+							entryButtons.Clear()
+							entryButtons.
+								AddItem(newHubButton("Login", app, pages, state), 0, 1, false).
+								AddItem(newHubButton("Register", app, pages, state), 0, 1, false)
+						})
+					}), 0, 1, false)
+
+				NewLibraryPage(app, pages, api, state)
+				pages.SwitchToPage("page-discover")
+			})
+
 		}).
 		AddButton("New user?", func() {
 			pages.SwitchToPage("page-register")
@@ -132,6 +133,7 @@ func listenUDPNotifications(app *tview.Application, pages *tview.Pages, state *S
 		if state.UDPConn == nil {
 			return
 		}
+
 		notif, err := ReadUdpNotification(state.UDPConn)
 		if err != nil {
 			return
@@ -185,8 +187,9 @@ func newRegisterForm(app *tview.Application, pages *tview.Pages, api *API) *tvie
 				return
 			}
 
-			ShowPopupWidget(app, pages, "Registration successful. Please login.", form)
-			pages.SwitchToPage("page-login")
+			ShowPopupWidget(app, pages, "Registration successful. Please login.", form, func() {
+				pages.SwitchToPage("page-login")
+			})
 		}).
 		AddButton("Existing user?", func() {
 			pages.SwitchToPage("page-login")

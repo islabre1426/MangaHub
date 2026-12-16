@@ -69,9 +69,11 @@ func handleTcpClient(conn net.Conn, sessionHub *SessionHub) {
 	}
 }
 
-func StartTcpServer() {
-	sessionHub := NewSessionHub()
-	go sessionHub.Run()
+func StartTcpServer(sessionHub *SessionHub) {
+	if sessionHub == nil {
+		sessionHub = NewSessionHub()
+		go sessionHub.Run()
+	}
 
 	tcpPort, ok := os.LookupEnv("TCP_PORT")
 	if !ok || tcpPort == "" {

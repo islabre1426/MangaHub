@@ -1,7 +1,10 @@
 package endpoints
 
 import (
+	"encoding/json"
+	"log"
 	"mangahub/cmd/backend/db"
+	"mangahub/cmd/backend/tcp"
 	"mangahub/cmd/common"
 	"net/http"
 	"slices"
@@ -57,7 +60,7 @@ func HandleAddMangaToLibrary(ctx *gin.Context, database *db.BackendDB) {
 	ctx.JSON(http.StatusCreated, gin.H{})
 }
 
-func HandleSaveReadingProgress(ctx *gin.Context, database *db.BackendDB) {
+func HandleSaveReadingProgress(ctx *gin.Context, database *db.BackendDB, sessionHub *tcp.SessionHub) {
 	userID, err := GetIdFromGinContext(ctx)
 	if err != nil {
 		ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
@@ -97,6 +100,31 @@ func HandleSaveReadingProgress(ctx *gin.Context, database *db.BackendDB) {
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
+	}
+
+	broadcastStatus := input.Status
+	if broadcastStatus == "" {
+		if entry, gErr := database.GetLibraryEntry(*userID, int(mangaID)); gErr == nil && entry != nil {
+			broadcastStatus = entry.Status
+		}
+	}
+
+	if sessionHub != nil {
+		if username, uErr := GetUsernameFromGinContext(ctx); uErr == nil && *username != "" {
+			event := common.TCPProgressMessage{
+				Type:    "progress_updated",
+				MangaID: mangaID,
+				Chapter: input.CurrentChapter,
+				Status:  broadcastStatus,
+				Version: *version,
+			}
+
+			if payload, mErr := json.Marshal(&event); mErr == nil {
+				sessionHub.Broadcast(*username, string(payload))
+			}
+		} else if uErr != nil {
+			log.Printf("Failed to resolve username for TCP progress broadcast: %v", uErr)
+		}
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{"version": version})

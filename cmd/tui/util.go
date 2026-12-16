@@ -41,7 +41,7 @@ func NewNotificationsPage(pages *tview.Pages, state *State) {
 	notifView := tview.NewTextView().
 		SetDynamicColors(true).
 		SetScrollable(true)
-	notifView.SetBorder(true).SetTitle("Chapter Notifications (UDP)")
+	notifView.SetBorder(true).SetTitle("Chapter Notifications")
 	state.NotificationsView = notifView
 	pages.AddPage("page-notifications", notifView, true, false)
 }
@@ -82,7 +82,7 @@ func NewHub(app *tview.Application, state *State) (*tview.Grid, *tview.Pages, *t
 	return grid, pages, entryButtons
 }
 
-func ShowPopupWidget(app *tview.Application, pages *tview.Pages, message string, focusBack tview.Primitive) {
+func ShowPopupWidget(app *tview.Application, pages *tview.Pages, message string, focusBack tview.Primitive, onConfirm ...func()) {
 	modalPage := "page-error-modal"
 
 	modal := tview.NewModal().
@@ -92,6 +92,12 @@ func ShowPopupWidget(app *tview.Application, pages *tview.Pages, message string,
 			pages.RemovePage(modalPage)
 			if focusBack != nil {
 				app.SetFocus(focusBack)
+			}
+
+			for _, fn := range onConfirm {
+				if fn != nil {
+					fn()
+				}
 			}
 		})
 

@@ -52,7 +52,7 @@ func StartUdpClient(userID int64, username string) (*net.UDPConn, error) {
 		return nil, fmt.Errorf("Failed to connect UDP client: %v", err)
 	}
 
-	subPayload, err := json.Marshal(udpSubscriptionMessage{
+	subPayload, err := json.Marshal(&udpSubscriptionMessage{
 		Type:     "subscribe",
 		UserID:   userID,
 		Username: username,

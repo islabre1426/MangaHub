@@ -18,6 +18,7 @@ type progressUpdateResponse struct {
 type libraryRowWidgets struct {
 	statusDropdown   *tview.DropDown
 	chapterIndicator *tview.TextView
+	maxChapters      int
 	entry            *common.UserLibrary
 }
 
@@ -58,7 +59,9 @@ func NewLibraryPage(app *tview.Application, pages *tview.Pages, api *API, state 
 		maxChapters := int(manga.GetTotalChapters())
 
 		chapterDecrement := tview.NewButton("-")
-		chapterCurrent := tview.NewTextView().SetTextAlign(tview.AlignCenter).SetText(strconv.Itoa(e.CurrentChapter))
+		chapterCurrent := tview.NewTextView().
+			SetTextAlign(tview.AlignCenter).
+			SetText(formatChapterIndicator(e.CurrentChapter, maxChapters))
 		chapterIncrement := tview.NewButton("+")
 
 		statusDropdown := tview.NewDropDown()
@@ -66,41 +69,50 @@ func NewLibraryPage(app *tview.Application, pages *tview.Pages, api *API, state 
 		if idx := slices.Index(statusOptions, e.Status); idx >= 0 {
 			statusDropdown.SetCurrentOption(idx)
 		}
+
 		statusDropdown.SetSelectedFunc(func(text string, _ int) {
 			if text == e.Status {
 				return
 			}
 
+			previousStatus := e.Status
+			e.Status = text
+
 			if err := sendProgressUpdate(e.MangaID, e.CurrentChapter, text, maxChapters, api, state); err != nil {
+				e.Status = previousStatus
 				ShowPopupWidget(app, pages, err.Error(), flex)
 				return
 			}
-
-			e.Status = text
 		})
 
 		chapterDecrement.SetSelectedFunc(func() {
-			newChapter := e.CurrentChapter - 1
+			previousChapter := e.CurrentChapter
+			newChapter := previousChapter - 1
+
+			e.CurrentChapter = newChapter
+			chapterCurrent.SetText(formatChapterIndicator(newChapter, maxChapters))
 
 			if err := sendProgressUpdate(e.MangaID, newChapter, e.Status, maxChapters, api, state); err != nil {
+				e.CurrentChapter = previousChapter
+				chapterCurrent.SetText(formatChapterIndicator(previousChapter, maxChapters))
 				ShowPopupWidget(app, pages, err.Error(), flex)
 				return
 			}
-
-			e.CurrentChapter = newChapter
-			chapterCurrent.SetText(strconv.Itoa(newChapter))
 		})
 
 		chapterIncrement.SetSelectedFunc(func() {
-			newChapter := e.CurrentChapter + 1
+			previousChapter := e.CurrentChapter
+			newChapter := previousChapter + 1
+
+			e.CurrentChapter = newChapter
+			chapterCurrent.SetText(formatChapterIndicator(newChapter, maxChapters))
 
 			if err := sendProgressUpdate(e.MangaID, newChapter, e.Status, maxChapters, api, state); err != nil {
+				e.CurrentChapter = previousChapter
+				chapterCurrent.SetText(formatChapterIndicator(previousChapter, maxChapters))
 				ShowPopupWidget(app, pages, err.Error(), flex)
 				return
 			}
-
-			e.CurrentChapter = newChapter
-			chapterCurrent.SetText(strconv.Itoa(newChapter))
 		})
 
 		chapterChange := tview.NewGrid().SetRows(1).SetColumns(3, 0, 3)
@@ -112,6 +124,7 @@ func NewLibraryPage(app *tview.Application, pages *tview.Pages, api *API, state 
 		rowWidgets[e.MangaID] = &libraryRowWidgets{
 			statusDropdown:   statusDropdown,
 			chapterIndicator: chapterCurrent,
+			maxChapters:      maxChapters,
 			entry:            e,
 		}
 
@@ -147,11 +160,10 @@ func listenTCPProgressUpdates(app *tview.Application, rowWidgets map[int64]*libr
 			}
 
 			target.entry.CurrentChapter = message.Chapter
-			target.chapterIndicator.SetText(strconv.Itoa(message.Chapter))
+			target.chapterIndicator.SetText(formatChapterIndicator(message.Chapter, target.maxChapters))
 
-			if message.Status != "" {
+			if message.Status != "" && message.Status != target.entry.Status {
 				target.entry.Status = message.Status
-
 				if idx := slices.Index(statusOptions, message.Status); idx >= 0 {
 					target.statusDropdown.SetCurrentOption(idx)
 				}
@@ -177,4 +189,11 @@ func sendProgressUpdate(mangaID int64, chapter int, status string, maxChapters i
 	}
 
 	return nil
+}
+
+func formatChapterIndicator(current int, maxChapters int) string {
+	if maxChapters > 0 {
+		return fmt.Sprintf("%d/%d", current, maxChapters)
+	}
+	return strconv.Itoa(current)
 }
