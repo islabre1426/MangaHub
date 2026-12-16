@@ -59,9 +59,9 @@ This file provides summarized version of all interaction between AI and develope
 - The syntax is in the schema file on the foreign key line that reference manga
 - SQLite does not allow schema prefix in FOREIGN KEY clause; expect single table-name instead
 - To fix it:
-    - Remove `catalog.` from the foreign key or drop cross-database foreign key
-    - Fix UNIQUE constraints on `user_library` since seperate UNIQUE constraints mean each user can only have one manga and each manga belong to only one user
-    - Verify fixes by running `go run ./cmd/backend/`
+  - Remove `catalog.` from the foreign key or drop cross-database foreign key
+  - Fix UNIQUE constraints on `user_library` since seperate UNIQUE constraints mean each user can only have one manga and each manga belong to only one user
+  - Verify fixes by running `go run ./cmd/backend/`
 
 **Accepted**:
 - Removing `catalog.` from the foreign key
@@ -80,11 +80,11 @@ This file provides summarized version of all interaction between AI and develope
 - Nil tview.List was added to searchGrid when ShowMangaList returned an error
 - client is declared as nil pointer
 - Like root causes of API error:
-    - Over-escaped path when escaping url
-    - Nil-response target
+  - Over-escaped path when escaping url
+  - Nil-response target
 - Watch out for in CallAPI:
-    - Missing response unmarshalling
-    - Loop variable capture
+  - Missing response unmarshalling
+  - Loop variable capture
 
 **Accepted**:
 - Checking nil tview.List in ShowMangaList
@@ -304,3 +304,174 @@ This file provides summarized version of all interaction between AI and develope
 **Accepted**:
 - Decoupled `backend.db` from `catalog.db` and removed the cross-table trigger
 - Added `CHECK` constraints, cascade delete, and index on `user_library(user_id)`
+
+## Switch to Login Page on Popup Confirmation
+**Attached Files**: None
+**Prompt**: Switch to the login page when OK is pressed on the registration confirmation popup.
+
+**AI Suggestions**:
+- Added an optional variadic `onConfirm ...func()` callback to `ShowPopupWidget` that runs after removing the modal and restoring focus
+- Passed a `pages.SwitchToPage("page-login")` callback from the registration form
+
+**Accepted**:
+- Added an optional `onConfirm ...func()` callback to `ShowPopupWidget` and invoked `pages.SwitchToPage("page-login")` upon confirming the registration popup
+
+## Pagination Navigation in Discover TUI
+**Attached Files**:
+- ./cmd/tui/discover.go
+
+**Prompt**: Add pagination navigation support to the discover screen.
+
+**AI Suggestions**:
+- Added `< Prev`, page indicator, and `Next >` controls in `NewDiscoverPage`
+- Reset to page 1 on search submission and replaced the `tview.List` cleanly on each page load
+
+**Accepted**:
+- Added `< Prev` / `Next >` pagination controls and page indicator in `NewDiscoverPage`, resetting to page 1 on search and replacing the `tview.List` cleanly per page
+
+## Limit Discover Pages Using Protobuf Total
+**Attached Files**:
+- ./cmd/catalog/catalog.proto
+- ./cmd/tui/discover.go
+
+**Prompt**: Limit how many pages a user can explore in the discover screen using the `total` field from `MangaList` in protobuf.
+
+**AI Suggestions**:
+- Computed `totalPages` via ceiling division from `mangaList.GetTotal()` and `pageSize` (minimum 1)
+- Displayed `Page X/Y` and clamped `Next >` and `loadPage` within `[1, totalPages]`
+
+**Accepted**:
+- Computed `totalPages` from `mangaList.GetTotal()` and `pageSize` (`(total + pageSize - 1) / pageSize`, minimum 1), displayed `Page X/Y`, and clamped navigation to `totalPages`
+
+## Cross-Client Library Reading Status Sync
+**Attached Files**:
+- ./cmd/tui/library.go
+- ./cmd/tui/tcp-client.go
+- ./cmd/backend/tcp/sessionhub.go
+- ./cmd/backend/tcp/server.go
+- ./cmd/backend/endpoints/library.go
+
+**Prompt**: Fix missing library reading status updates on another TUI client of the same user.
+
+**AI Suggestions**:
+- Explained that `HandleSaveReadingProgress` did not broadcast a `TCPProgressMessage` via `SessionHub` and `SetCurrentOption` on `statusDropdown` could re-trigger `SetSelectedFunc`
+- Recommended broadcasting from `HandleSaveReadingProgress` and guarding against programmatic selection changes
+
+**Accepted**:
+- Broadcast a `common.TCPProgressMessage` from `HandleSaveReadingProgress` via `SessionHub` and guarded `statusDropdown` against re-triggering on programmatic updates
+
+## Implement Cross-Session TCP Broadcast and Dropdown Guard
+**Attached Files**: None
+**Prompt**: Generate code implementing the cross-session TCP update and dropdown guard fixes.
+
+**AI Suggestions**:
+- Passed `*tcp.SessionHub` into `StartTcpServer` and `HandleSaveReadingProgress`
+- Broadcast `progress_updated` events to the user's sessions and updated `e.Status` before calling `SetCurrentOption` in `listenTCPProgressUpdates`
+
+**Accepted**:
+- Passed `*tcp.SessionHub` to `StartTcpServer` and `HandleSaveReadingProgress` to broadcast `progress_updated` events, and guarded `statusDropdown` in `library.go` against re-entrant selection callbacks
+
+## Apply Same Loop Guard to Chapter Updates
+**Attached Files**: None
+**Prompt**: Apply the same update guard and synchronization handling to chapter updates.
+
+**AI Suggestions**:
+- Updated `+` and `-` chapter button handlers to mutate `e.CurrentChapter` before `sendProgressUpdate` (rolling back on error)
+- Populated a fallback `broadcastStatus` in `HandleSaveReadingProgress` when status is omitted
+
+**Accepted**:
+- Updated `+` and `-` chapter button handlers with optimistic chapter state and error rollback, and included fallback status resolution in `HandleSaveReadingProgress` broadcasts
+
+## Troubleshoot Missing TCP Updates After Login
+**Attached Files**:
+- ./cmd/backend/endpoints/entry.go
+- ./cmd/backend/endpoints/library.go
+
+**Prompt**: Investigate why TCP updates still do not appear, checking whether it relates to starting the TCP client after login or `library.go`.
+
+**AI Suggestions**:
+- Pointed out verifying `GetUsernameFromGinContext` against the TCP auth handshake username and ensuring a single shared `SessionHub` instance across `main.go`
+- Checked `NewLibraryPage` / `state.TCPConn` lifecycle on login/re-login alongside targeted `log.Printf` checkpoints
+
+**Accepted**:
+- Verified username consistency between auth/TCP registration and `SessionHub` wiring, and added diagnostic logging across TCP handshake, HTTP progress broadcast, and TUI receive loops
+
+## Show Max Chapters in Chapter Change Indicator
+**Attached Files**:
+- ./cmd/backend/endpoints/library.go
+
+**Prompt**: Show max chapters in the chapter change UI element.
+
+**AI Suggestions**:
+- Added a `formatChapterIndicator` helper (`<current>/<max>`) in `library.go` and stored `maxChapters` in `libraryRowWidgets`
+- Updated the indicator across initial rendering, `+`/`-` clicks, and `listenTCPProgressUpdates`
+
+**Accepted**:
+- Formatted chapter indicators as `<current>/<max>` using a helper and `maxChapters` stored in `libraryRowWidgets` across initial render, button actions, and TCP updates
+
+## Missing Notification on Admin New Chapter Release
+**Attached Files**:
+- ./cmd/backend/endpoints/admin.go
+- ./cmd/tui/util.go
+
+**Prompt**: Troubleshoot why no notification appears when an admin triggers a new chapter release even when the TUI is logged in.
+
+**AI Suggestions**:
+- Suggested checking `SubscriberHub` connection initialization and `WriteToUDP` broadcasting
+- Checked `StartUdpServer` subscription handling on the matching `UDP_PORT`, `common.UDPMessage` JSON tags, and `state.NotificationsView` initialization
+
+**Accepted**:
+- Verified `SubscriberHub` connection wiring, `UDP_PORT` alignment, `common.UDPMessage` JSON mapping, and `state.NotificationsView` setup for incoming release events
+
+## Debug Missing Backend Subscription Logs on Login
+**Attached Files**:
+- ./cmd/tui/udp-client.go
+- ./cmd/backend/udp/subscriberhub.go
+- ./cmd/backend/main.go
+
+**Prompt**: Share UDP client, `SubscriberHub`, and `main.go` after noticing no subscription log in the backend on login.
+
+**AI Suggestions**:
+- Noted `main.go` and `SubscriberHub` wiring looked sound
+- Advised verifying `StartUdpServer` reads and registers `"subscribe"` datagrams on the same port/socket, `common.UDPMessage` tags match, and `StartUdpClient` is reached after login/TCP setup
+
+**Accepted**:
+- Checked `StartUdpServer` subscription handling, `UDP_PORT` consistency, and login flow execution into `StartUdpClient`
+
+## Inspect UDP Server and Message Definition
+**Attached Files**:
+- ./cmd/backend/udp/server.go
+- ./cmd/common/udp-message.go
+
+**Prompt**: Provide UDP server and `common.UDPMessage` files after confirming no subscribing log appears on login.
+
+**AI Suggestions**:
+- Confirmed `StartUdpServer` registers on `"subscribe"` and `common.UDPMessage` matches
+- Suggested checking login flow ordering, `UDP_PORT`/`.env` consistency, stale binaries, and adding send/receive logs around `conn.Write` and `conn.ReadFromUDP`
+
+**Accepted**:
+- Checked `UDP_PORT`/environment alignment and process/binary state, and logged `conn.Write` and `conn.ReadFromUDP` around UDP subscription traffic
+
+## Resolve `WriteToUDP` Error on Connected UDP Socket
+**Attached Files**: None
+**Prompt**: Explain why `conn.Write(subPayload)` in `udp-client.go` does not work and why using `WriteToUDP` with `resolvedAddr` causes an error, and provide a solution.
+
+**AI Suggestions**:
+- Explained that `net.DialUDP` returns a connected UDP socket where `WriteToUDP` errors (`use of WriteTo with pre-connected UDP`)
+- Recommended keeping `DialUDP` with `conn.Write` and logging/returning write errors (or using `net.ListenUDP` if unconnected), and checked login/port prerequisites
+
+**Accepted**:
+- Kept `net.DialUDP` with `conn.Write(subPayload)` and logged/handled write errors rather than calling `WriteToUDP` on a connected socket
+
+## Health Check for Backend, Catalog, TCP, and UDP
+**Attached Files**:
+- ./cmd/backend/endpoints/misc.go
+
+**Prompt**: Add health checks for backend and catalog, including TCP and UDP.
+
+**AI Suggestions**:
+- Extended `HandleHealthCheck` to check `catalog.CallPing` plus bounded `net.DialTimeout` probes for TCP and UDP
+- Returned individual subsystem statuses (`503` if any check fails) and passed `udpConn` from `main.go`
+
+**Accepted**:
+- Extended `HandleHealthCheck` with bounded TCP and UDP connectivity probes alongside the catalog health check and wired `udpConn` in `main.go`

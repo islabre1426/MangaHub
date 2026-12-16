@@ -40,11 +40,27 @@ protoc -I cmd/catalog \
 Ensure the project is [properly set up](#project-setup), then run each command below in seperate terminals:
 
 ```bash
-go run ./cmd/catalog
-go run ./cmd/backend
-go run ./cmd/tui
+go run ./cmd/catalog/
+go run ./cmd/backend/
+go run ./cmd/tui/
+```
+
+## Admin new chapter release step
+```bash
+curl -d '{"username": "Admin", "password": "admin"}' http://127.0.0.1:8080/api/auth/login
+curl --request POST -H 'Authorization: Bearer <token from last output>' http://127.0.0.1:8080/api/admin/manga/1/release
 ```
 
 ## Demo accounts
+| User    | Password |
+|---------|----------|
+| Alice   | Alice    |
+| Bob     | Bob      |
+| Charles | Charles  |
+| Admin   | admin    |
 
 ## Known limitations
+- UDP Best-Effort Delivery Limitations: UDP notifications lack packet retransmission, acknowledgment signals, or congestion control. If a client experiences network packet drops or sits behind an aggressive enterprise symmetric NAT router, chapter release alerts will be dropped silently without automatic retry.
+- Single-Node SQLite Write Serializability: While SQLite provides reliable ACID transactions via Write-Ahead Logging (WAL mode), database-level table locks constrain high-frequency write operations to a single sequential queue, capping horizontal scalability.
+- Primitive Version Tracking: Concurrency control on reading progress relies on a basic monotonically increasing integer version field. While sufficient to reject out-of-order writes, it does not support multi-leader branching, conflict resolution, or true eventual consistency mechanisms like Conflict-Free Replicated Data Types (CRDTs) or vector clocks.
+- UDP does not work well if TUI clients run from non-WSL environment (i.e. native Windows via PowerShell) -> Run TUI directly in WSL instead

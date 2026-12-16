@@ -140,7 +140,7 @@ func listenUDPNotifications(app *tview.Application, pages *tview.Pages, state *S
 		}
 
 		app.QueueUpdateDraw(func() {
-			msg := fmt.Sprintf("New chapter released! Manga: %s, Chapter: %d", notif.MangaTitle, notif.Chapter)
+			msg := fmt.Sprintf("New chapter released!\nManga: %s\nChapter: %d", notif.MangaTitle, notif.Chapter)
 
 			if state.NotificationsView != nil {
 				state.NotificationsView.Write([]byte(msg + "\n"))
