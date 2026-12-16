@@ -47,7 +47,7 @@ go run ./cmd/tui/
 
 ## Admin new chapter release step
 ```bash
-curl -d '{"username": "Admin", "password": "admin"}' http://127.0.0.1:8080/api/auth/login
+curl -d '{"username": "Admin", "password": "Admin"}' http://127.0.0.1:8080/api/auth/login
 curl --request POST -H 'Authorization: Bearer <token from last output>' http://127.0.0.1:8080/api/admin/manga/1/release
 ```
 
@@ -57,7 +57,7 @@ curl --request POST -H 'Authorization: Bearer <token from last output>' http://1
 | Alice   | Alice    |
 | Bob     | Bob      |
 | Charles | Charles  |
-| Admin   | admin    |
+| Admin   | Admin    |
 
 ## Known limitations
 - UDP Best-Effort Delivery Limitations: UDP notifications lack packet retransmission, acknowledgment signals, or congestion control. If a client experiences network packet drops or sits behind an aggressive enterprise symmetric NAT router, chapter release alerts will be dropped silently without automatic retry.
